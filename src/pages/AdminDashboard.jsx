@@ -76,15 +76,55 @@ export default function AdminDashboard() {
     event.preventDefault();
     if (!selectedBatchId || (enrollmentMode === 'existing' && !selectedUserId) || (enrollmentMode === 'email' && !manualEmail.trim())) return;
 
-    const existing = batchEnrollments.find((enrollment) => getId(enrollment.user) === selectedUserId);
     setSaving(true);
     setError('');
     setNotice('');
     try {
       let response;
       if (enrollmentMode === 'email') {
-        response = await api.enrollByEmail(manualEmail.trim(), selectedBatchId);
+        const pastedEmails = manualEmail
+          .split(/[\s,;]+/)
+          .map((email) => email.trim().toLowerCase())
+          .filter(Boolean);
+        const emails = [...new Set(pastedEmails)];
+        const duplicateCount = pastedEmails.length - emails.length;
+        const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        const invalidEmails = emails.filter((email) => !emailPattern.test(email));
+        const validEmails = emails.filter((email) => emailPattern.test(email));
+
+        if (!validEmails.length) {
+          setError('Walang valid na email address sa listahan. Paghiwalayin ang emails gamit ang spaces, commas, o bagong linya.');
+          return;
+        }
+
+        let enrolledCount = 0;
+        let alreadyEnrolledCount = 0;
+        const failedEmails = invalidEmails.map((email) => `${email}: invalid email format`);
+
+        // The current backend accepts one email per request, so submit each
+        // address independently and keep going if one entry fails.
+        for (const email of validEmails) {
+          try {
+            const result = await api.enrollByEmail(email, selectedBatchId);
+            if (/already enrolled/i.test(result.message || '')) alreadyEnrolledCount += 1;
+            else enrolledCount += 1;
+          } catch (err) {
+            failedEmails.push(`${email}: ${err.message || 'enrollment failed'}`);
+          }
+        }
+
+        await loadData();
+        setManualEmail('');
+        setSelectedUserId('');
+        setNotice(
+          `Bulk enrollment complete: ${enrolledCount} enrolled, ${alreadyEnrolledCount} already enrolled${duplicateCount ? `, ${duplicateCount} duplicate email(s) ignored` : ''}.`
+        );
+        if (failedEmails.length) {
+          setError(`Hindi na-enroll ang ${failedEmails.length} email(s): ${failedEmails.join('; ')}`);
+        }
+        return;
       } else {
+        const existing = batchEnrollments.find((enrollment) => getId(enrollment.user) === selectedUserId);
         response = existing
           ? await api.updateEnrollmentStatus(existing._id, 'active')
           : await api.createEnrollment(selectedUserId, selectedBatchId);
@@ -330,7 +370,7 @@ export default function AdminDashboard() {
                     type="button"
                     onClick={() => setEnrollmentMode('email')}
                   >
-                    Enter email
+                    Paste emails
                   </button>
                 </div>
                 <div className="d-flex flex-wrap gap-2">
@@ -352,14 +392,13 @@ export default function AdminDashboard() {
                       ))}
                     </select>
                   ) : (
-                    <input
-                      type="email"
+                    <textarea
+                      rows="3"
                       className="form-control flex-grow-1"
-                      aria-label="Trainee email address"
-                      placeholder="trainee@example.com"
+                      aria-label="Paste trainee email addresses"
+                      placeholder={'Paste emails, separated by spaces, commas, or new lines\ntrainee1@example.com trainee2@example.com'}
                       value={manualEmail}
                       onChange={(event) => setManualEmail(event.target.value)}
-                      required
                     />
                   )}
                   <button
@@ -367,13 +406,13 @@ export default function AdminDashboard() {
                     type="submit"
                     disabled={saving || (enrollmentMode === 'existing' ? !selectedUserId : !manualEmail.trim())}
                   >
-                    {saving ? 'Saving…' : 'Enroll trainee'}
+                    {saving ? 'Saving…' : enrollmentMode === 'email' ? 'Enroll trainees' : 'Enroll trainee'}
                   </button>
                 </div>
                 <div className="form-text mt-2">
                   {enrollmentMode === 'existing'
                     ? 'Users already active in another batch are excluded to prevent conflicting assignments.'
-                    : 'If the account does not exist yet, it will be prepared for this email. The trainee can then sign in with Google using the same email.'}
+                    : 'Paste one or more emails. Separate them with spaces, commas, or new lines. New accounts will be prepared for Google sign-in; duplicate emails are ignored.'}
                 </div>
               </form>
             </div>
