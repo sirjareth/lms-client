@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { getAdminLandingPath } from '../utils/adminNavigation';
 
 export default function AuthCallback() {
   const { login } = useAuth();
@@ -19,7 +20,11 @@ export default function AuthCallback() {
 
         if (!active) return;
         login(res.access, res.user);
-        navigate(res.user.isAdmin ? '/trainer' : '/dashboard', { replace: true });
+        const isAdmin = res.user.isAdmin || res.user.role === 'admin';
+        const destination = isAdmin
+          ? getAdminLandingPath()
+          : res.user.role === 'trainer' ? '/trainer' : '/dashboard';
+        navigate(destination, { replace: true });
       })
       .catch((err) => {
         console.error('Google sign-in callback failed:', err);

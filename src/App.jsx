@@ -12,6 +12,7 @@ import TrainerDashboard from './pages/TrainerDashboard';
 import AdminDashboard from './pages/AdminDashboard';
 import PublicHome from './pages/PublicHome';
 import PrivacyPolicy from './pages/PrivacyPolicy';
+import { getAdminLandingPath } from './utils/adminNavigation';
 
 function AppRoutes() {
   const { user } = useAuth();
@@ -49,7 +50,7 @@ function AppRoutes() {
         element={
           user ? (
             user.isAdmin || user.role === 'admin' ? (
-              <Navigate to="/trainer" />
+              <Navigate to={getAdminLandingPath()} />
             ) : (user.role === 'trainee' || !user.role) ? (
               <Navigate to="/dashboard" />
             ) : (

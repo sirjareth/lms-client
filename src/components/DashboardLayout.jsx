@@ -3,6 +3,7 @@ import { Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import Sidebar from './Sidebar';
+import { getAdminLandingPath } from '../utils/adminNavigation';
 
 export default function DashboardLayout() {
   const [showProfile, setShowProfile] = useState(false);
@@ -11,7 +12,7 @@ export default function DashboardLayout() {
   const menuRef = useRef(null);
   const userName = user?.name || [user?.firstName, user?.lastName].filter(Boolean).join(' ') || 'CodeGo user';
   const dashboardPath = user?.isAdmin || user?.role === 'admin'
-    ? '/trainer'
+    ? getAdminLandingPath()
     : user?.role === 'trainer' ? '/trainer' : '/dashboard';
 
   useEffect(() => {

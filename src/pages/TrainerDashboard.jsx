@@ -3,6 +3,7 @@ import { api } from '../services/api';
 import NewSessionModal from '../components/NewSessionModal';
 import EditSessionModal from '../components/EditSessionModal';
 import SubmissionsModal from '../components/SubmissionsModal';
+import ReuseSessionsModal from '../components/ReuseSessionsModal';
 import { SortableSessionRow } from '../components/SortableSessionRow';
 
 import {
@@ -27,6 +28,8 @@ export default function TrainerDashboard() {
   const [sessions, setSessions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showNewSessionModal, setShowNewSessionModal] = useState(false);
+  const [showReuseSessionsModal, setShowReuseSessionsModal] = useState(false);
+  const [reusingSessions, setReusingSessions] = useState(false);
   const [editingSession, setEditingSession] = useState(null);
   const [viewingSubmissions, setViewingSubmissions] = useState(null);
 
@@ -89,6 +92,68 @@ export default function TrainerDashboard() {
     fetchBatchDetails(batchId);
   };
 
+  const handleReuseSessions = async (sourceSessions) => {
+    setReusingSessions(true);
+    const existingCodes = new Set(sessions.map((session) => session.code?.trim().toUpperCase()).filter(Boolean));
+    let nextOrder = sessions.reduce((highest, session) => Math.max(highest, Number(session.order) || 0), 0) + 1;
+    let copiedSessions = 0;
+    let copiedActivities = 0;
+    let skipped = 0;
+    const failures = [];
+
+    try {
+      for (const source of sourceSessions) {
+        const code = source.code?.trim().toUpperCase();
+        if (code && existingCodes.has(code)) {
+          skipped += 1;
+          continue;
+        }
+
+        let newSession;
+        try {
+          const sessionResponse = await api.createSession({
+            batch: selectedBatchId,
+            code: code || 'PRJ',
+            title: source.title,
+            order: nextOrder,
+          });
+          newSession = sessionResponse.session || sessionResponse;
+          if (!newSession?._id) throw new Error('The new session was not returned by the server.');
+        } catch (err) {
+          failures.push(`${source.code || source.title} session: ${err.message || 'copy failed'}`);
+          continue;
+        }
+
+        copiedSessions += 1;
+        nextOrder += 1;
+        if (code) existingCodes.add(code);
+
+        if (source.activity) {
+          try {
+            await api.createActivity({
+              session: newSession._id,
+              title: source.activity.title || source.title,
+              type: source.activity.type || 'activity',
+              instructions: source.activity.instructions || '',
+              testSuite: source.activity.testSuite || '',
+            });
+            copiedActivities += 1;
+          } catch (err) {
+            failures.push(`${source.code || source.title} activity: ${err.message || 'copy failed'}`);
+          }
+        }
+      }
+
+      await fetchBatchDetails(selectedBatchId);
+      const parts = [`Copied ${copiedSessions} session${copiedSessions === 1 ? '' : 's'} and ${copiedActivities} linked activit${copiedActivities === 1 ? 'y' : 'ies'}.`];
+      if (skipped) parts.push(`Skipped ${skipped} duplicate session code${skipped === 1 ? '' : 's'}.`);
+      if (failures.length) parts.push(`Could not copy ${failures.length}: ${failures.join('; ')}`);
+      return { message: parts.join(' ') };
+    } finally {
+      setReusingSessions(false);
+    }
+  };
+
   const handleDragEnd = async (event) => {
     const { active, over } = event;
 
@@ -138,15 +203,24 @@ export default function TrainerDashboard() {
             </select>
           </div>
         </div>
-        <button
-          className="btn btn-primary px-4 fw-semibold shadow-sm"
-          style={{ backgroundColor: '#2563eb', borderColor: '#2563eb' }}
-          disabled={batches.length === 0}
-          title={batches.length === 0 ? 'Create an active batch before adding sessions.' : undefined}
-          onClick={() => setShowNewSessionModal(true)}
-        >
-          <i className="bi bi-plus-lg me-1"></i> New Session & Activity
-        </button>
+        <div className="d-flex flex-wrap gap-2">
+          <button
+            className="btn btn-outline-primary px-3 fw-semibold shadow-sm"
+            disabled={!selectedBatchId || reusingSessions}
+            onClick={() => setShowReuseSessionsModal(true)}
+          >
+            <i className="bi bi-copy me-1"></i> Reuse Sessions & Activities
+          </button>
+          <button
+            className="btn btn-primary px-4 fw-semibold shadow-sm"
+            style={{ backgroundColor: '#2563eb', borderColor: '#2563eb' }}
+            disabled={batches.length === 0}
+            title={batches.length === 0 ? 'Create an active batch before adding sessions.' : undefined}
+            onClick={() => setShowNewSessionModal(true)}
+          >
+            <i className="bi bi-plus-lg me-1"></i> New Session & Activity
+          </button>
+        </div>
       </div>
 
       <div className="row g-3 mb-4">
@@ -233,6 +307,15 @@ export default function TrainerDashboard() {
             setShowNewSessionModal(false);
             fetchBatchDetails(selectedBatchId);
           }}
+        />
+      )}
+
+      {showReuseSessionsModal && (
+        <ReuseSessionsModal
+          targetBatchId={selectedBatchId}
+          targetBatchName={batches.find((batch) => batch._id === selectedBatchId)?.name}
+          onClose={() => setShowReuseSessionsModal(false)}
+          onCopy={handleReuseSessions}
         />
       )}
 

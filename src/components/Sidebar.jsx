@@ -1,8 +1,19 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
+import { useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { ADMIN_LAST_PAGE_KEY } from '../utils/adminNavigation';
 
 export default function Sidebar() {
   const { user } = useAuth();
+  const location = useLocation();
+  const isAdmin = user?.role === 'admin' || user?.isAdmin;
+
+  useEffect(() => {
+    if (isAdmin && (location.pathname === '/admin' || location.pathname === '/trainer')) {
+      window.localStorage.setItem(ADMIN_LAST_PAGE_KEY, location.pathname);
+    }
+  }, [isAdmin, location.pathname]);
+
   return (
     <div
       className="d-flex flex-column p-3 text-white"
@@ -26,13 +37,13 @@ export default function Sidebar() {
       <ul className="nav nav-pills flex-column mb-auto gap-1">
         <li className="nav-item">
           <NavLink
-            to={user?.role === 'trainer' || user?.isAdmin || user?.role === 'admin' ? '/trainer' : '/dashboard'}
+            to={user?.role === 'trainer' || isAdmin ? '/trainer' : '/dashboard'}
             className={({ isActive }) => `nav-link text-white py-2${isActive ? ' active bg-kodigo-blue' : ''}`}
           >
             <i className="bi bi-journal-text me-2"></i> Sessions
           </NavLink>
         </li>
-        {(user?.role === 'admin' || user?.isAdmin) && (
+        {isAdmin && (
           <li className="nav-item">
             <NavLink
               to="/admin"

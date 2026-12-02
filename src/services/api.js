@@ -174,7 +174,9 @@ export const api = {
     const res = await fetch(`${API_URL}/sessions/batch/${batchId}`, {
       headers: getHeaders(),
     });
-    return res.json();
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Could not load sessions.');
+    return data;
   },
 
   createSession: async (data) => {
@@ -183,7 +185,9 @@ export const api = {
       headers: getHeaders(),
       body: JSON.stringify(data),
     });
-    return res.json();
+    const result = await res.json();
+    if (!res.ok) throw new Error(result.message || 'Could not create session.');
+    return result;
   },
 
   createActivity: async (data) => {
@@ -192,7 +196,9 @@ export const api = {
       headers: getHeaders(),
       body: JSON.stringify(data),
     });
-    return res.json();
+    const result = await res.json();
+    if (!res.ok) throw new Error(result.message || 'Could not create activity.');
+    return result;
   },
 
   getActivity: async (activityId) => {
