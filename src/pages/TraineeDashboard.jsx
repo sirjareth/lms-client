@@ -141,8 +141,8 @@ export default function TraineeDashboard() {
     }));
 
     try {
-      await api.submitActivity(activityId, url.trim());
-      setCheckerBusy(true);
+      const result = await api.submitActivity(activityId, url.trim());
+      setCheckerBusy(['queued', 'checking'].includes(result.submission?.status));
       setEditingUrlId(null);
     } catch (err) {
       console.error(err);

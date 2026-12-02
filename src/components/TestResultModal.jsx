@@ -5,6 +5,7 @@ const ERROR_TITLES = {
   compile: 'Compilation failed',
   timeout: 'Test run timed out',
   clone_failed: 'Repository clone failed',
+  late: 'Past due date',
   error: 'Checker error',
 };
 
@@ -92,9 +93,11 @@ export default function TestResultModal({ submissionId, onClose }) {
                             {result.outputLog || 'No error details provided.'}
                         </pre>
                     </div>
-                    <div className="mt-2 small text-muted italic">
+                    {result.errorType !== 'late' && (
+                      <div className="mt-2 small text-muted italic">
                         Tip: Check your class name, package declaration, and syntax.
-                    </div>
+                      </div>
+                    )}
                   </div>
                 )}
 
