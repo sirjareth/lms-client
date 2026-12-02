@@ -15,6 +15,8 @@ export default function EditSessionModal({ session, onClose, onSuccess }) {
   const [discussedAt, setDiscussedAt] = useState(
     session.discussedAt ? new Date(session.discussedAt).toISOString().split('T')[0] : ''
   );
+  const [publicationStatus, setPublicationStatus] = useState(session.status || 'published');
+  const [publishAt, setPublishAt] = useState(toDateTimeLocalValue(session.publishAt));
 
   // Activity fields
   const [hasActivity, setHasActivity] = useState(!!session.activity);
@@ -109,19 +111,23 @@ export default function EditSessionModal({ session, onClose, onSuccess }) {
       setError('Please fill in all required session fields.');
       return;
     }
+    if (publicationStatus === 'scheduled') {
+      if (!publishAt) {
+        setError('Choose when this session should be published.');
+        return;
+      }
+      if (dueAt && new Date(publishAt) >= new Date(dueAt)) {
+        setError('The scheduled publish time must be earlier than the activity due date.');
+        return;
+      }
+    }
 
     setLoading(true);
     setError('');
 
     try {
-      // 1. Update Session
-      await api.updateSession(session._id, {
-        code: code.trim().toUpperCase(),
-        title: title.trim(),
-        discussedAt: discussedAt ? new Date(discussedAt) : undefined
-      });
-
-      // 2. Handle Activity (Update or Create)
+      // Save the activity first so a changed due date is considered when
+      // the server validates a scheduled publication time.
       if (hasActivity) {
         const activityData = {
           title: activityTitle.trim() || title.trim(),
@@ -142,6 +148,14 @@ export default function EditSessionModal({ session, onClose, onSuccess }) {
           });
         }
       }
+
+      await api.updateSession(session._id, {
+        code: code.trim().toUpperCase(),
+        title: title.trim(),
+        discussedAt: discussedAt ? new Date(discussedAt) : undefined,
+        status: publicationStatus,
+        publishAt: publicationStatus === 'scheduled' ? new Date(publishAt) : undefined
+      });
 
       onSuccess();
       onClose();
@@ -196,6 +210,20 @@ export default function EditSessionModal({ session, onClose, onSuccess }) {
                     onChange={(e) => setDiscussedAt(e.target.value)}
                   />
                 </div>
+                <div className="col-md-6">
+                  <label className="form-label small fw-bold">Publication</label>
+                  <select className="form-select" value={publicationStatus} onChange={(e) => setPublicationStatus(e.target.value)}>
+                    <option value="draft">Draft</option>
+                    <option value="scheduled">Scheduled</option>
+                    <option value="published">Published</option>
+                  </select>
+                </div>
+                {publicationStatus === 'scheduled' && (
+                  <div className="col-md-6">
+                    <label className="form-label small fw-bold">Auto-publish date &amp; time *</label>
+                    <input type="datetime-local" className="form-control" value={publishAt} onChange={(e) => setPublishAt(e.target.value)} required />
+                  </div>
+                )}
               </div>
 
               <hr />
@@ -286,7 +314,7 @@ export default function EditSessionModal({ session, onClose, onSuccess }) {
               <div>
                 <button type="button" className="btn btn-secondary btn-sm px-4 me-2" onClick={onClose}>Cancel</button>
                 <button type="submit" className="btn btn-primary btn-sm px-4" disabled={loading || deleting || activityLoading || Boolean(activityLoadError)}>
-                  {loading ? 'Saving...' : 'Save Changes'}
+                  {loading ? 'Saving...' : publicationStatus === 'published' ? 'Save & Publish' : 'Save Changes'}
                 </button>
               </div>
             </div>

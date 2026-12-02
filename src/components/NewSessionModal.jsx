@@ -7,6 +7,8 @@ export default function NewSessionModal({ batchId, onClose, onSuccess }) {
   const [title, setTitle] = useState('');
   const [order, setOrder] = useState(1);
   const [discussedAt, setDiscussedAt] = useState(() => toLocalDateInputValue());
+  const [publicationStatus, setPublicationStatus] = useState('draft');
+  const [publishAt, setPublishAt] = useState('');
 
   // Activity fields
   const [hasActivity, setHasActivity] = useState(true);
@@ -25,6 +27,16 @@ export default function NewSessionModal({ batchId, onClose, onSuccess }) {
       setError('Please fill in all required session fields.');
       return;
     }
+    if (publicationStatus === 'scheduled') {
+      if (!publishAt) {
+        setError('Choose when this session should be published.');
+        return;
+      }
+      if (dueAt && new Date(publishAt) >= new Date(dueAt)) {
+        setError('The scheduled publish time must be earlier than the activity due date.');
+        return;
+      }
+    }
 
     setLoading(true);
     setError('');
@@ -36,7 +48,9 @@ export default function NewSessionModal({ batchId, onClose, onSuccess }) {
         code: code.trim().toUpperCase(),
         title: title.trim(),
         order: Number(order),
-        discussedAt: parseLocalDateInputValue(discussedAt)
+        discussedAt: parseLocalDateInputValue(discussedAt),
+        status: publicationStatus,
+        publishAt: publicationStatus === 'scheduled' ? new Date(publishAt) : undefined,
       });
 
       const session = sessionRes.session || sessionRes;
@@ -120,6 +134,21 @@ export default function NewSessionModal({ batchId, onClose, onSuccess }) {
                     onChange={(e) => setDiscussedAt(e.target.value)}
                   />
                 </div>
+                <div className="col-md-6">
+                  <label className="form-label small fw-bold">Publication</label>
+                  <select className="form-select" value={publicationStatus} onChange={(e) => setPublicationStatus(e.target.value)}>
+                    <option value="draft">Save as draft</option>
+                    <option value="scheduled">Schedule publication</option>
+                    <option value="published">Publish now</option>
+                  </select>
+                </div>
+                {publicationStatus === 'scheduled' && (
+                  <div className="col-md-6">
+                    <label className="form-label small fw-bold">Auto-publish date &amp; time *</label>
+                    <input type="datetime-local" className="form-control" value={publishAt} onChange={(e) => setPublishAt(e.target.value)} required />
+                    <div className="form-text">The session will become visible to trainees at this time.</div>
+                  </div>
+                )}
               </div>
 
               <hr />
@@ -199,7 +228,7 @@ export default function NewSessionModal({ batchId, onClose, onSuccess }) {
             <div className="modal-footer bg-light">
               <button type="button" className="btn btn-secondary btn-sm px-4" onClick={onClose}>Cancel</button>
               <button type="submit" className="btn btn-primary btn-sm px-4" disabled={loading}>
-                {loading ? 'Creating...' : 'Create Session'}
+                {loading ? 'Saving...' : publicationStatus === 'draft' ? 'Save Draft' : publicationStatus === 'scheduled' ? 'Schedule Session' : 'Publish Session'}
               </button>
             </div>
           </form>

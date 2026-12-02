@@ -49,6 +49,14 @@ export default function TrainerDashboard() {
     fetchInitialData();
   }, [batchStorageKey]);
 
+  useEffect(() => {
+    const hasScheduledSessions = sessions.some((session) => session.status === 'scheduled');
+    if (!hasScheduledSessions || !selectedBatchId) return undefined;
+
+    const interval = setInterval(() => fetchBatchDetails(selectedBatchId), 15_000);
+    return () => clearInterval(interval);
+  }, [sessions, selectedBatchId]);
+
   const fetchInitialData = async () => {
     setLoading(true);
     try {
@@ -101,6 +109,16 @@ export default function TrainerDashboard() {
     setSelectedBatchId(batchId);
     if (batchId) window.localStorage.setItem(batchStorageKey, batchId);
     fetchBatchDetails(batchId);
+  };
+
+  const handlePublishSession = async (session) => {
+    try {
+      await api.publishSession(session._id);
+      await fetchBatchDetails(selectedBatchId);
+    } catch (err) {
+      console.error('Failed to publish session:', err);
+      window.alert(err.message || 'Could not publish session.');
+    }
   };
 
   const handleReuseSessions = async (sourceSessions) => {
@@ -305,6 +323,7 @@ export default function TrainerDashboard() {
                   session={session}
                   onEdit={setEditingSession}
                   onViewSubmissions={setViewingSubmissions}
+                  onPublish={handlePublishSession}
                 />
               ))}
             </SortableContext>

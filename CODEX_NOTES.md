@@ -16,6 +16,7 @@ Read this file at the start of future work in this workspace, then read `PRODUCT
 - The client has trainee and trainer dashboards, sessions and activities, GitHub submissions, an auto-checker status flow, and trainer grading/submission views.
 - Trainer dashboard consumes `GET /dashboard/batch/:batchId/trainer`. The API items have shape `{ session, activity, stats }`; the client normalizes them before rendering sortable session rows.
 - Trainer session metrics and summary cards are dynamic. The `+ New Session & Activity` button uses one plus icon only.
+- Sessions can be saved as drafts, scheduled for automatic publication, or published immediately. Drafts and scheduled sessions stay hidden from trainees; trainers can publish them manually. Scheduled publication runs server-side, and the activity's configured due date is retained.
 - Trainee activity counters are scoped to activities in the selected batch; passed count is capped at total activities and pending is clamped at zero. Overall grade was removed and Attendance moved to the last stats card. Attendance is still a hardcoded `92%` placeholder.
 - Trainee session rows are laid out as four desktop columns: status/results; session/activity title; GitHub URL, edit/resubmit, and graded-by line; discussed date and activity-feedback link. Responsive CSS stacks/reflows these columns at narrower widths.
 - Feedback UI says **How was the activity?** / **Activity Feedback**. The current API operation remains session feedback; change its backend semantics only if explicitly requested.

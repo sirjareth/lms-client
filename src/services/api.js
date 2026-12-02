@@ -216,7 +216,20 @@ export const api = {
       headers: getHeaders(),
       body: JSON.stringify(data),
     });
-    return res.json();
+    const result = await res.json();
+    if (!res.ok) throw new Error(result.message || 'Could not update session.');
+    return result;
+  },
+
+  publishSession: async (sessionId) => {
+    const res = await fetch(`${API_URL}/sessions/${sessionId}`, {
+      method: 'PATCH',
+      headers: getHeaders(),
+      body: JSON.stringify({ status: 'published', publishAt: null }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Could not publish session.');
+    return data;
   },
 
   reorderSessions: async (batchId, sessionIds) => {
@@ -242,7 +255,9 @@ export const api = {
       headers: getHeaders(),
       body: JSON.stringify(data),
     });
-    return res.json();
+    const result = await res.json();
+    if (!res.ok) throw new Error(result.message || 'Could not update activity.');
+    return result;
   },
 
   deleteActivity: async (activityId) => {
