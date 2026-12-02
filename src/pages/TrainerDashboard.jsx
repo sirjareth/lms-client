@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { getTodayAtEndOfDay, parseLocalDateInputValue, toLocalDateInputValue } from '../utils/localDateTime';
+import { getLastBatchStorageKey } from '../utils/adminNavigation';
 import NewSessionModal from '../components/NewSessionModal';
 import EditSessionModal from '../components/EditSessionModal';
 import SubmissionsModal from '../components/SubmissionsModal';
@@ -24,7 +26,7 @@ import {
 
 export default function TrainerDashboard() {
   const { user } = useAuth();
-  const batchStorageKey = `codegoLastTrainerBatch:${user?._id || user?.email || 'default'}`;
+  const batchStorageKey = getLastBatchStorageKey(user);
   const [batches, setBatches] = useState([]);
   const [selectedBatchId, setSelectedBatchId] = useState('');
   const [dashboardData, setDashboardData] = useState(null);
@@ -125,6 +127,7 @@ export default function TrainerDashboard() {
             code: code || 'PRJ',
             title: source.title,
             order: nextOrder,
+            discussedAt: parseLocalDateInputValue(toLocalDateInputValue()),
           });
           newSession = sessionResponse.session || sessionResponse;
           if (!newSession?._id) throw new Error('The new session was not returned by the server.');
@@ -145,6 +148,7 @@ export default function TrainerDashboard() {
               type: source.activity.type || 'activity',
               instructions: source.activity.instructions || '',
               testSuite: source.activity.testSuite || '',
+              dueAt: getTodayAtEndOfDay(),
             });
             copiedActivities += 1;
           } catch (err) {

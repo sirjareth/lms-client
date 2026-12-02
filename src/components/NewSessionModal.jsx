@@ -1,11 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { api } from '../services/api';
+import { getTodayAtEndOfDay, parseLocalDateInputValue, toLocalDateInputValue, toLocalDateTimeInputValue } from '../utils/localDateTime';
 
 export default function NewSessionModal({ batchId, onClose, onSuccess }) {
   const [code, setCode] = useState('');
   const [title, setTitle] = useState('');
   const [order, setOrder] = useState(1);
-  const [discussedAt, setDiscussedAt] = useState('');
+  const [discussedAt, setDiscussedAt] = useState(() => toLocalDateInputValue());
 
   // Activity fields
   const [hasActivity, setHasActivity] = useState(true);
@@ -13,7 +14,7 @@ export default function NewSessionModal({ batchId, onClose, onSuccess }) {
   const [activityType, setActivityType] = useState('activity');
   const [testSuitePath, setTestSuitePath] = useState('');
   const [instructions, setInstructions] = useState('');
-  const [dueAt, setDueAt] = useState('');
+  const [dueAt, setDueAt] = useState(() => toLocalDateTimeInputValue(getTodayAtEndOfDay()));
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -35,7 +36,7 @@ export default function NewSessionModal({ batchId, onClose, onSuccess }) {
         code: code.trim().toUpperCase(),
         title: title.trim(),
         order: Number(order),
-        discussedAt: discussedAt ? new Date(discussedAt) : undefined
+        discussedAt: parseLocalDateInputValue(discussedAt)
       });
 
       const session = sessionRes.session || sessionRes;

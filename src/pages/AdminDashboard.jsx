@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../services/api';
+import { useAuth } from '../context/AuthContext';
+import { getLastBatchStorageKey } from '../utils/adminNavigation';
 
 const getId = (value) => (value?._id || value)?.toString();
 const getUserName = (user) => user?.name || [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.email || 'Unknown user';
 
 export default function AdminDashboard() {
+  const { user } = useAuth();
+  const batchStorageKey = getLastBatchStorageKey(user);
   const [users, setUsers] = useState([]);
   const [batches, setBatches] = useState([]);
   const [enrollments, setEnrollments] = useState([]);
@@ -34,17 +38,18 @@ export default function AdminDashboard() {
       setUsers(Array.isArray(usersRes) ? usersRes : usersRes?.users || []);
       setBatches(availableBatches);
       setEnrollments(Array.isArray(enrollmentsRes) ? enrollmentsRes : enrollmentsRes?.enrollments || []);
-      setSelectedBatchId((current) => (
-        availableBatches.some((batch) => getId(batch) === current)
-          ? current
-          : getId(availableBatches[0]) || ''
-      ));
+      const storedBatchId = window.localStorage.getItem(batchStorageKey);
+      const storedBatch = availableBatches.find((batch) => getId(batch) === storedBatchId);
+      const nextBatchId = getId(storedBatch || availableBatches[0]) || '';
+      setSelectedBatchId(nextBatchId);
+      if (nextBatchId) window.localStorage.setItem(batchStorageKey, nextBatchId);
+      else window.localStorage.removeItem(batchStorageKey);
     } catch (err) {
       setError(err.message || 'Could not load enrollment data.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [batchStorageKey]);
 
   useEffect(() => {
     Promise.resolve().then(loadData);
@@ -181,7 +186,11 @@ export default function AdminDashboard() {
         ? await api.updateBatch(selectedBatchId, batchData)
         : await api.createBatch(batchData);
       await loadData();
-      if (!editingBatch && response.batch?._id) setSelectedBatchId(response.batch._id);
+      if (!editingBatch && response.batch?._id) {
+        const newBatchId = getId(response.batch);
+        setSelectedBatchId(newBatchId);
+        window.localStorage.setItem(batchStorageKey, newBatchId);
+      }
       setBatchForm({ name: '', mode: 'Online', startDate: '', endDate: '' });
       setShowCreateBatch(false);
       setEditingBatch(false);
@@ -258,7 +267,13 @@ export default function AdminDashboard() {
             id="admin-batch"
             className="form-select form-select-sm"
             value={selectedBatchId}
-            onChange={(event) => { setSelectedBatchId(event.target.value); setSelectedUserId(''); setNotice(''); }}
+            onChange={(event) => {
+              const batchId = event.target.value;
+              setSelectedBatchId(batchId);
+              if (batchId) window.localStorage.setItem(batchStorageKey, batchId);
+              setSelectedUserId('');
+              setNotice('');
+            }}
             style={{ minWidth: '190px' }}
             disabled={!batches.length}
           >
