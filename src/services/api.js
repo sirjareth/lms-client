@@ -254,7 +254,18 @@ export const api = {
       headers: getHeaders(),
       body: JSON.stringify({ activityId, githubUrl }),
     });
-    return res.json();
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Unable to submit activity.');
+    return data;
+  },
+
+  getCheckerStatus: async () => {
+    const res = await fetch(`${API_URL}/submissions/checker-status`, {
+      headers: getHeaders(),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Unable to check submission status.');
+    return data;
   },
 
   getMySubmissions: async () => {
@@ -293,7 +304,9 @@ export const api = {
       method: 'POST',
       headers: getHeaders(),
     });
-    return res.json();
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Unable to re-check activity.');
+    return data;
   },
 
   // Session Feedback

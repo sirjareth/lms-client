@@ -17,6 +17,7 @@ export default function TraineeDashboard() {
   const [githubUrls, setGithubUrls] = useState({});
   const [loading, setLoading] = useState(true);
   const [submittingId, setSubmittingId] = useState(null);
+  const [checkerBusy, setCheckerBusy] = useState(false);
   const [editingUrlId, setEditingUrlId] = useState(null);
   const [error, setError] = useState('');
 
@@ -25,6 +26,25 @@ export default function TraineeDashboard() {
 
   useEffect(() => {
     fetchDashboardData();
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+    const refreshCheckerStatus = async () => {
+      try {
+        const status = await api.getCheckerStatus();
+        if (isMounted) setCheckerBusy(Boolean(status.busy));
+      } catch (err) {
+        console.error('Unable to refresh checker status:', err);
+      }
+    };
+
+    refreshCheckerStatus();
+    const interval = setInterval(refreshCheckerStatus, 3000);
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+    };
   }, []);
 
   // Auto-poll silently if any submission is currently queued or checking
@@ -108,6 +128,7 @@ export default function TraineeDashboard() {
 
   const handleSubmit = async (e, activityId) => {
     if (e) e.preventDefault();
+    if (checkerBusy) return;
     const url = githubUrls[activityId];
     if (!url || !url.trim()) return;
 
@@ -121,10 +142,11 @@ export default function TraineeDashboard() {
 
     try {
       await api.submitActivity(activityId, url.trim());
+      setCheckerBusy(true);
       setEditingUrlId(null);
     } catch (err) {
       console.error(err);
-      alert('Error submitting activity URL.');
+      alert(err.message || 'Error submitting activity URL.');
       fetchDashboardData();
     } finally {
       setSubmittingId(null);
@@ -181,6 +203,11 @@ export default function TraineeDashboard() {
       </div>
 
       {error && <div className="alert alert-danger" role="alert">{error}</div>}
+      {checkerBusy && (
+        <div className="alert alert-warning" role="status">
+          Another activity is being checked. Submitting and resubmitting are temporarily disabled; please wait until the check finishes.
+        </div>
+      )}
       {!selectedBatch && !error && (
         <div className="alert alert-info" role="status">
           {enrollments.length > 1
@@ -320,7 +347,7 @@ export default function TraineeDashboard() {
                             <button
                               className="btn btn-primary px-3"
                               onClick={(e) => handleSubmit(e, activity._id)}
-                              disabled={submittingId === activity._id || !githubUrls[activity._id]}
+                              disabled={checkerBusy || submittingId === activity._id || !githubUrls[activity._id]}
                             >
                               {editingUrlId === activity._id ? 'Update' : 'Submit'}
                             </button>
@@ -330,7 +357,7 @@ export default function TraineeDashboard() {
                           <button
                             className="btn btn-outline-secondary btn-sm px-3 py-1 flex-shrink-0"
                             style={{ fontSize: '0.7rem' }}
-                            disabled={submittingId === activity._id}
+                            disabled={checkerBusy || submittingId === activity._id}
                             onClick={async () => {
                               setSubmittingId(activity._id);
                               try {
@@ -344,7 +371,7 @@ export default function TraineeDashboard() {
                                 }
                               } catch (err) {
                                 console.error(err);
-                                alert('Failed to queue resubmission.');
+                                alert(err.message || 'Failed to queue resubmission.');
                               } finally {
                                 setSubmittingId(null);
                               }
