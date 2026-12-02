@@ -53,7 +53,13 @@ export default function SubmissionsModal({ activityId, onClose }) {
                   {submissions.map(sub => (
                     <tr key={sub._id}>
                       <td>{sub.trainee?.firstName} {sub.trainee?.lastName}</td>
-                      <td><a href={sub.githubUrl} target="_blank">{sub.githubUrl}</a></td>
+                      <td>
+                        {sub.githubUrl ? (
+                          <a href={sub.githubUrl} target="_blank" rel="noreferrer">{sub.githubUrl}</a>
+                        ) : (
+                          <span className="text-muted">No submission before due date</span>
+                        )}
+                      </td>
                       <td>{sub.status}</td>
                       <td>
                         <button className="btn btn-success btn-sm me-2" onClick={() => handleGrade(sub._id, 'passed')}>Pass</button>

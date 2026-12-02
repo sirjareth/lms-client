@@ -164,7 +164,11 @@ export default function TraineeDashboard() {
       return submissions[activityId]?.status === 'passed';
     }).length
   );
-  const pendingCount = Math.max(0, totalActivities - passedCount);
+  const pendingCount = activities.filter((activity) => {
+    const activityId = activity._id?.toString() || activity.toString();
+    const status = submissions[activityId]?.status;
+    return !status || status === 'queued' || status === 'checking';
+  }).length;
 
   if (loading) {
     return (
