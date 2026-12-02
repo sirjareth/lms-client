@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 export default function Sidebar() {
@@ -24,18 +24,24 @@ export default function Sidebar() {
         Navigation
       </div>
       <ul className="nav nav-pills flex-column mb-auto gap-1">
+        <li className="nav-item">
+          <NavLink
+            to={user?.role === 'trainer' || user?.isAdmin || user?.role === 'admin' ? '/trainer' : '/dashboard'}
+            className={({ isActive }) => `nav-link text-white py-2${isActive ? ' active bg-kodigo-blue' : ''}`}
+          >
+            <i className="bi bi-journal-text me-2"></i> Sessions
+          </NavLink>
+        </li>
         {(user?.role === 'admin' || user?.isAdmin) && (
           <li className="nav-item">
-            <Link to="/admin" className="nav-link text-white py-2">
+            <NavLink
+              to="/admin"
+              className={({ isActive }) => `nav-link text-white py-2${isActive ? ' active bg-kodigo-blue' : ''}`}
+            >
               <i className="bi bi-people me-2"></i> Enrollment
-            </Link>
+            </NavLink>
           </li>
         )}
-        <li className="nav-item">
-          <Link to={user?.role === 'trainer' || user?.isAdmin ? '/trainer' : '/dashboard'} className="nav-link text-white active bg-kodigo-blue py-2">
-            <i className="bi bi-journal-text me-2"></i> Sessions
-          </Link>
-        </li>
         <li>
           <a href="#notes" className="nav-link text-white-50 py-2" onClick={(e) => e.preventDefault()}>
             <i className="bi bi-journal me-2"></i> Notes

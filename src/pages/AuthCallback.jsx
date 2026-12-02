@@ -19,7 +19,7 @@ export default function AuthCallback() {
 
         if (!active) return;
         login(res.access, res.user);
-        navigate(res.user.isAdmin ? '/admin' : '/dashboard', { replace: true });
+        navigate(res.user.isAdmin ? '/trainer' : '/dashboard', { replace: true });
       })
       .catch((err) => {
         console.error('Google sign-in callback failed:', err);

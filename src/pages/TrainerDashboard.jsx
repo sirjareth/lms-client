@@ -45,13 +45,18 @@ export default function TrainerDashboard() {
     setLoading(true);
     try {
       const batchesRes = await api.getBatches();
-      const list = Array.isArray(batchesRes) ? batchesRes : batchesRes.batches || [];
+      const list = (Array.isArray(batchesRes) ? batchesRes : batchesRes.batches || [])
+        .filter((batch) => batch.isArchived !== true);
       setBatches(list);
 
       if (list.length > 0) {
         const firstId = list[0]._id;
         setSelectedBatchId(firstId);
-        fetchBatchDetails(firstId);
+        await fetchBatchDetails(firstId);
+      } else {
+        setSelectedBatchId('');
+        setDashboardData(null);
+        setSessions([]);
       }
     } catch (err) {
       console.error(err);
@@ -122,7 +127,13 @@ export default function TrainerDashboard() {
           <h3 className="fw-bold mb-0" style={{ color: '#0f172a' }}>Sessions Overview</h3>
           <div className="d-flex align-items-center gap-2 mt-2">
             <span className="small fw-bold text-muted text-uppercase">Select a Class:</span>
-            <select className="form-select form-select-sm w-auto" value={selectedBatchId} onChange={handleBatchSelect}>
+            <select
+              className="form-select form-select-sm w-auto"
+              value={selectedBatchId}
+              onChange={handleBatchSelect}
+              disabled={batches.length === 0}
+            >
+              {batches.length === 0 && <option value="">No active batches</option>}
               {batches.map((b) => <option key={b._id} value={b._id}>{b.name}</option>)}
             </select>
           </div>
@@ -130,6 +141,8 @@ export default function TrainerDashboard() {
         <button
           className="btn btn-primary px-4 fw-semibold shadow-sm"
           style={{ backgroundColor: '#2563eb', borderColor: '#2563eb' }}
+          disabled={batches.length === 0}
+          title={batches.length === 0 ? 'Create an active batch before adding sessions.' : undefined}
           onClick={() => setShowNewSessionModal(true)}
         >
           <i className="bi bi-plus-lg me-1"></i> New Session & Activity
@@ -191,7 +204,9 @@ export default function TrainerDashboard() {
           </div>
 
           {sessions.length === 0 ? (
-            <div className="p-5 text-center text-muted">No sessions for this batch.</div>
+            <div className="p-5 text-center text-muted">
+              {batches.length === 0 ? 'No active batches are available.' : 'No sessions for this batch.'}
+            </div>
           ) : (
             <SortableContext
               items={sessions.map((session) => session._id.toString())}

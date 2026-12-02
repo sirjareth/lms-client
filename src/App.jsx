@@ -49,7 +49,7 @@ function AppRoutes() {
         element={
           user ? (
             user.isAdmin || user.role === 'admin' ? (
-              <Navigate to="/admin" />
+              <Navigate to="/trainer" />
             ) : (user.role === 'trainee' || !user.role) ? (
               <Navigate to="/dashboard" />
             ) : (

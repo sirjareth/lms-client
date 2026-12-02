@@ -10,7 +10,9 @@ export default function DashboardLayout() {
   const navigate = useNavigate();
   const menuRef = useRef(null);
   const userName = user?.name || [user?.firstName, user?.lastName].filter(Boolean).join(' ') || 'CodeGo user';
-  const dashboardPath = user?.isAdmin || user?.role === 'admin' ? '/admin' : '/dashboard';
+  const dashboardPath = user?.isAdmin || user?.role === 'admin'
+    ? '/trainer'
+    : user?.role === 'trainer' ? '/trainer' : '/dashboard';
 
   useEffect(() => {
     const closeOnOutsideClick = (event) => {
