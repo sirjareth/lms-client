@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import { getTodayAtEndOfDay, parseLocalDateInputValue, toLocalDateInputValue } from '../utils/localDateTime';
+import { parseLocalDateInputValue, toLocalDateInputValue } from '../utils/localDateTime';
 import { getLastBatchStorageKey } from '../utils/adminNavigation';
 import NewSessionModal from '../components/NewSessionModal';
 import EditSessionModal from '../components/EditSessionModal';
@@ -126,8 +126,8 @@ export default function TrainerDashboard() {
             batch: selectedBatchId,
             code: code || 'PRJ',
             title: source.title,
-            order: nextOrder,
-            discussedAt: parseLocalDateInputValue(toLocalDateInputValue()),
+            order: Number(source.order) || nextOrder,
+            discussedAt: parseLocalDateInputValue(source.discussedAt || toLocalDateInputValue()),
           });
           newSession = sessionResponse.session || sessionResponse;
           if (!newSession?._id) throw new Error('The new session was not returned by the server.');
@@ -137,7 +137,7 @@ export default function TrainerDashboard() {
         }
 
         copiedSessions += 1;
-        nextOrder += 1;
+        nextOrder = Math.max(nextOrder + 1, (Number(source.order) || 0) + 1);
         if (code) existingCodes.add(code);
 
         if (source.activity) {
@@ -148,7 +148,7 @@ export default function TrainerDashboard() {
               type: source.activity.type || 'activity',
               instructions: source.activity.instructions || '',
               testSuite: source.activity.testSuite || '',
-              dueAt: getTodayAtEndOfDay(),
+              dueAt: source.activity.dueAt ? new Date(source.activity.dueAt) : undefined,
             });
             copiedActivities += 1;
           } catch (err) {
@@ -327,6 +327,7 @@ export default function TrainerDashboard() {
         <ReuseSessionsModal
           targetBatchId={selectedBatchId}
           targetBatchName={batches.find((batch) => batch._id === selectedBatchId)?.name}
+          targetSessions={sessions}
           onClose={() => setShowReuseSessionsModal(false)}
           onCopy={handleReuseSessions}
         />
