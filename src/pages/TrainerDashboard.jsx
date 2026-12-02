@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { api } from '../services/api';
+import { useAuth } from '../context/AuthContext';
 import NewSessionModal from '../components/NewSessionModal';
 import EditSessionModal from '../components/EditSessionModal';
 import SubmissionsModal from '../components/SubmissionsModal';
@@ -22,6 +23,8 @@ import {
 } from '@dnd-kit/sortable';
 
 export default function TrainerDashboard() {
+  const { user } = useAuth();
+  const batchStorageKey = `codegoLastTrainerBatch:${user?._id || user?.email || 'default'}`;
   const [batches, setBatches] = useState([]);
   const [selectedBatchId, setSelectedBatchId] = useState('');
   const [dashboardData, setDashboardData] = useState(null);
@@ -42,7 +45,7 @@ export default function TrainerDashboard() {
 
   useEffect(() => {
     fetchInitialData();
-  }, []);
+  }, [batchStorageKey]);
 
   const fetchInitialData = async () => {
     setLoading(true);
@@ -53,11 +56,16 @@ export default function TrainerDashboard() {
       setBatches(list);
 
       if (list.length > 0) {
-        const firstId = list[0]._id;
-        setSelectedBatchId(firstId);
-        await fetchBatchDetails(firstId);
+        const lastBatchId = window.localStorage.getItem(batchStorageKey);
+        const lastBatch = list.find((batch) => batch._id.toString() === lastBatchId);
+        const selectedBatch = lastBatch || list[0];
+        const selectedId = selectedBatch._id.toString();
+        setSelectedBatchId(selectedId);
+        window.localStorage.setItem(batchStorageKey, selectedId);
+        await fetchBatchDetails(selectedId);
       } else {
         setSelectedBatchId('');
+        window.localStorage.removeItem(batchStorageKey);
         setDashboardData(null);
         setSessions([]);
       }
@@ -89,6 +97,7 @@ export default function TrainerDashboard() {
   const handleBatchSelect = (e) => {
     const batchId = e.target.value;
     setSelectedBatchId(batchId);
+    if (batchId) window.localStorage.setItem(batchStorageKey, batchId);
     fetchBatchDetails(batchId);
   };
 
