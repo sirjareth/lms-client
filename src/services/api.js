@@ -307,7 +307,9 @@ export const api = {
     const res = await fetch(`${API_URL}/submissions/${submissionId}/result`, {
       headers: getHeaders(),
     });
-    return res.json();
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Could not load activity results.');
+    return data;
   },
 
   // Manual Grading (Trainer/Admin)

@@ -1,130 +1,233 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../services/api';
 
-const ERROR_TITLES = {
-  compile: 'Compilation failed',
-  timeout: 'Test run timed out',
-  clone_failed: 'Repository clone failed',
-  late: 'Past due date',
-  error: 'Checker error',
-};
+const stripAnsi = (value = '') => value.replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, '');
+
+function cleanTestDetails(details = '') {
+  const text = stripAnsi(details).replace(/\r/g, '');
+  const failureLine = text.match(/(?:Failure|Error):\s*([^\n]+)/i)?.[1];
+  const firstUsefulLine = failureLine || text.split('\n').find((line) => (
+    line.trim()
+    && !/^\s*(at\s|org\.(?:junit|opentest4j)|java\.|sun\.)/i.test(line)
+  ));
+
+  return (firstUsefulLine || 'This check did not pass.')
+    .split(/\s*==>\s*/)[0]
+    .trim();
+}
+
+function getFailureInfo(result) {
+  const log = stripAnsi(result?.outputLog || '');
+  const failedTestDetails = (result?.tests || [])
+    .filter((test) => !test.passed)
+    .map((test) => test.details || '')
+    .join('\n');
+  const diagnostic = `${log}\n${failedTestDetails}`;
+  const lower = diagnostic.toLowerCase();
+
+  if (result?.errorType === 'late') {
+    return {
+      kind: 'student',
+      title: 'Missed the due date',
+      message: 'No activity was submitted before the due date. You can still submit it for checking.',
+      nextStep: '',
+    };
+  }
+
+  if (result?.errorType === 'clone_failed' || /repository not found|could not read from remote repository|failed to clone/i.test(diagnostic)) {
+    return {
+      kind: 'student',
+      title: 'Repository could not be accessed',
+      message: 'CodeGo could not open this GitHub repository.',
+      nextStep: 'Check that the submitted URL points to the repository and that the repository is public or accessible to the checker.',
+    };
+  }
+
+  if (/mvn: not found|mvn is not recognized|no tests matching pattern|checker stopped unexpectedly|internal checker error|could not resolve dependencies|econnreset|enotfound|ehostunreach|socket hang up/i.test(diagnostic)
+    || result?.errorType === 'error') {
+    return {
+      kind: 'system',
+      title: 'Auto-checker could not complete',
+      message: 'This may be a CodeGo server or checker issue, not a problem with your code.',
+      nextStep: 'Please try again later. If it happens again, let your trainer know.',
+    };
+  }
+
+  if (result?.errorType === 'timeout') {
+    return {
+      kind: 'system',
+      title: 'The check took too long',
+      message: 'The automatic check stopped after reaching its time limit.',
+      nextStep: 'Try again later. If it continues, contact your trainer.',
+    };
+  }
+
+  if (/public class .* should be declared in a file|class .* is public, should be declared/i.test(diagnostic)) {
+    return {
+      kind: 'student',
+      title: 'Class name and file name do not match',
+      message: 'Java requires a public class name to match its .java file name.',
+      nextStep: 'Check the required class name in the activity instructions and use it for both the class and file.',
+    };
+  }
+
+  if (/package .* does not exist|wrong package|package declaration/i.test(diagnostic)) {
+    return {
+      kind: 'student',
+      title: 'Package path may be incorrect',
+      message: 'The package declaration or folder path does not match what the test suite expects.',
+      nextStep: 'Compare the package at the top of your class with the activity instructions and required test package.',
+    };
+  }
+
+  if (/cannot find symbol|cannot find class|classnotfoundexception|class .* not found/i.test(diagnostic)) {
+    return {
+      kind: 'student',
+      title: 'A required class or method was not found',
+      message: 'The test suite could not find a class, method, or variable it expects.',
+      nextStep: 'Check spelling and capitalization, then compare your class and method names with the activity instructions.',
+    };
+  }
+
+  if (result?.errorType === 'compile') {
+    const usefulLine = log.split('\n').find((line) => /\.java:\[\d+,\d+\]|\[ERROR\].*(?:expected|illegal|cannot|does not exist)/i.test(line));
+    return {
+      kind: 'student',
+      title: 'Code could not compile',
+      message: usefulLine ? usefulLine.replace(/^\s*\[ERROR\]\s*/, '').trim() : 'Java found a syntax or compilation problem in the submitted code.',
+      nextStep: 'Review the indicated line and make sure the required classes, packages, and method names are present.',
+    };
+  }
+
+  return {
+    kind: 'student',
+    title: 'Some checks did not pass',
+    message: 'Compare the failed check below with the activity instructions and sample output.',
+    nextStep: '',
+  };
+}
+
+function formatDuration(durationMs) {
+  const duration = Number(durationMs) || 0;
+  return duration >= 1000 ? `${(duration / 1000).toFixed(1)} sec` : `${duration} ms`;
+}
 
 export default function TestResultModal({ submissionId, onClose }) {
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
   const isPassed = result
     && !result.errorType
     && Number(result.testsTotal) > 0
-    && Number(result.testsPassed) >= Number(result.testsTotal);
+    && (Number(result.testsPassed) / Number(result.testsTotal)) >= 0.8;
+  const failureInfo = result && !isPassed ? getFailureInfo(result) : null;
+  const tests = Array.isArray(result?.tests) ? result.tests : [];
+  const total = Number(result?.testsTotal) || tests.length;
+  const passed = Number(result?.testsPassed) || 0;
 
   useEffect(() => {
+    let active = true;
     const fetchResult = async () => {
       try {
         const res = await api.getCheckResult(submissionId);
+        if (!active) return;
         if (res.checkResult) {
           setResult(res.checkResult);
         } else if (res._id) {
           setResult(res);
         } else {
-          setError(res.message || 'Check result not found.');
+          setError('We could not find the result for this submission. Please close this window and try again.');
         }
       } catch (err) {
-        console.error(err);
-        setError('Failed to load test results.');
+        console.error('Unable to load activity result:', err);
+        if (active) setError('The server could not load this result. Please try again in a moment.');
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
-    if (submissionId) {
-      fetchResult();
-    }
+    if (submissionId) fetchResult();
+    return () => { active = false; };
   }, [submissionId]);
 
   return (
     <div className="modal show d-block" tabIndex="-1" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}>
-      <div className="modal-dialog modal-lg modal-dialog-centered">
+      <div className="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div className="modal-content kodigo-card border-0 shadow-lg">
           <div className="modal-header bg-kodigo-navy text-white">
             <h5 className="modal-title d-flex align-items-center gap-2">
-              <i className="bi bi-shield-check text-kodigo-blue"></i> JUnit Test Results
+              <i className="bi bi-clipboard-check text-kodigo-blue"></i> Activity Check Results
             </h5>
-            <button type="button" className="btn-close btn-close-white" onClick={onClose}></button>
+            <button type="button" className="btn-close btn-close-white" aria-label="Close" onClick={onClose}></button>
           </div>
 
           <div className="modal-body p-4">
             {loading ? (
               <div className="text-center py-4">
                 <div className="spinner-border text-primary" role="status">
-                  <span className="visually-hidden">Loading...</span>
+                  <span className="visually-hidden">Loading result...</span>
                 </div>
               </div>
             ) : error ? (
-              <div className="alert alert-warning" role="alert">{error}</div>
+              <div className="alert alert-warning mb-0" role="alert">
+                <strong>Result unavailable.</strong> {error}
+              </div>
             ) : result ? (
-              <div>
-                <div className="d-flex justify-content-between align-items-center mb-4 p-3 bg-light rounded border">
+              <>
+                <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 p-3 bg-light rounded border">
                   <div>
                     <h4 className="fw-bold mb-1">
-                      {result.testsPassed} of {result.testsTotal} tests passed
+                      {total > 0 ? `${passed} of ${total} checks passed` : 'Automatic check did not run'}
                     </h4>
                     <span className="text-muted small">
-                      Checked at: {new Date(result.checkedAt || Date.now()).toLocaleString()} ({result.durationMs || 0}ms)
+                      Checked {new Date(result.checkedAt || Date.now()).toLocaleString()} · {formatDuration(result.durationMs)}
                     </span>
                   </div>
-                  <div>
-                    {isPassed ? (
-                      <span className="badge-pass fs-6"><i className="bi bi-check-circle-fill me-1"></i> PASSED</span>
-                    ) : (
-                      <span className="badge-fail fs-6"><i className="bi bi-x-circle-fill me-1"></i> FAILED</span>
-                    )}
-                  </div>
+                  {isPassed ? (
+                    <span className="badge-pass fs-6"><i className="bi bi-check-circle-fill me-1"></i> PASSED</span>
+                  ) : failureInfo?.kind === 'system' ? (
+                    <span className="badge bg-warning text-dark fs-6"><i className="bi bi-exclamation-circle-fill me-1"></i> CHECKER ISSUE</span>
+                  ) : (
+                    <span className="badge-fail fs-6"><i className="bi bi-x-circle-fill me-1"></i> FAILED</span>
+                  )}
                 </div>
 
-                {result.errorType && (
-                  <div className="alert alert-danger mb-4">
-                    <div className="d-flex align-items-center gap-2 mb-2">
-                        <i className="bi bi-exclamation-triangle-fill"></i>
-                        <strong className="text-uppercase">{ERROR_TITLES[result.errorType] || 'Runtime Error'}</strong>
-                    </div>
-                    <div className="bg-dark text-warning p-3 rounded border border-warning border-opacity-50 overflow-auto" style={{ maxHeight: '400px' }}>
-                        <pre className="mb-0 small font-monospace" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}>
-                            {result.outputLog || 'No error details provided.'}
-                        </pre>
-                    </div>
-                    {result.errorType !== 'late' && (
-                      <div className="mt-2 small text-muted italic">
-                        Tip: Check your class name, package declaration, and syntax.
-                      </div>
-                    )}
+                {failureInfo && (
+                  <div className={`alert ${failureInfo.kind === 'system' ? 'alert-warning' : 'alert-danger'} mb-4`} role="alert">
+                    <div className="fw-bold mb-1">{failureInfo.title}</div>
+                    <div>{failureInfo.message}</div>
+                    {failureInfo.nextStep && <div className="small mt-2">{failureInfo.nextStep}</div>}
                   </div>
                 )}
 
-                <h6 className="fw-bold mb-3 text-kodigo-navy">Test Cases:</h6>
-                <div className="list-group">
-                  {result.tests && result.tests.map((test, index) => (
-                    <div key={index} className={`list-group-item d-flex flex-column gap-1 py-3 ${test.passed ? 'border-success-subtle' : 'border-danger-subtle'}`}>
-                      <div className="d-flex justify-content-between align-items-center">
-                        <span className="fw-semibold font-monospace">
-                          <i className={`bi ${test.passed ? 'bi-check-circle-fill text-success' : 'bi-x-circle-fill text-danger'} me-2`}></i>
-                          {test.name}
-                        </span>
-                        <span className={`badge ${test.passed ? 'bg-success' : 'bg-danger'}`}>
-                          {test.passed ? 'Pass' : 'Fail'}
-                        </span>
-                      </div>
-                      {!test.passed && test.details && (
-                        <div className="text-danger small bg-danger bg-opacity-10 p-2 rounded mt-1 font-monospace">
-                          {test.details}
+                {tests.length > 0 ? (
+                  <>
+                    <h6 className="fw-bold mb-3 text-kodigo-navy">Check details</h6>
+                    <div className="list-group">
+                      {tests.map((test, index) => (
+                        <div key={`${test.name}-${index}`} className={`list-group-item d-flex flex-column gap-1 py-3 ${test.passed ? 'border-success-subtle' : 'border-danger-subtle'}`}>
+                          <div className="d-flex justify-content-between align-items-center gap-2">
+                            <span className="fw-semibold">{test.name || `Check ${index + 1}`}</span>
+                            <span className={`badge ${test.passed ? 'bg-success' : 'bg-danger'}`}>
+                              {test.passed ? 'Passed' : 'Needs attention'}
+                            </span>
+                          </div>
+                          {!test.passed && test.details && (
+                            <div className="small text-danger-emphasis mt-1">
+                              {cleanTestDetails(test.details)}
+                            </div>
+                          )}
                         </div>
-                      )}
+                      ))}
                     </div>
-                  ))}
-                </div>
-              </div>
+                  </>
+                ) : !isPassed && result.errorType !== 'late' ? (
+                  <p className="text-muted small mb-0">No individual test details are available for this check.</p>
+                ) : null}
+              </>
             ) : (
-              <p className="text-muted text-center py-3">No test results available.</p>
+              <p className="text-muted text-center py-3 mb-0">No test results are available.</p>
             )}
           </div>
 
