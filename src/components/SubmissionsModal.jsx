@@ -40,35 +40,45 @@ export default function SubmissionsModal({ activityId, onClose }) {
           </div>
           <div className="modal-body">
             {loading ? <p>Loading...</p> : (
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Trainee</th>
-                    <th>GitHub URL</th>
-                    <th>Status</th>
-                    <th>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {submissions.map(sub => (
-                    <tr key={sub._id}>
-                      <td>{sub.trainee?.firstName} {sub.trainee?.lastName}</td>
-                      <td>
-                        {sub.githubUrl ? (
-                          <a href={sub.githubUrl} target="_blank" rel="noreferrer">{sub.githubUrl}</a>
-                        ) : (
-                          <span className="text-muted">No submission before due date</span>
-                        )}
-                      </td>
-                      <td>{sub.status}</td>
-                      <td>
-                        <button className="btn btn-success btn-sm me-2" onClick={() => handleGrade(sub._id, 'passed')}>Pass</button>
-                        <button className="btn btn-danger btn-sm" onClick={() => handleGrade(sub._id, 'failed')}>Fail</button>
-                      </td>
+              <div className="table-responsive">
+                <table className="table align-middle mb-0" style={{ minWidth: '720px', tableLayout: 'fixed' }}>
+                  <colgroup>
+                    <col style={{ width: '17%' }} />
+                    <col style={{ width: '53%' }} />
+                    <col style={{ width: '12%' }} />
+                    <col style={{ width: '18%' }} />
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <th>Trainee</th>
+                      <th>GitHub URL</th>
+                      <th>Status</th>
+                      <th>Action</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {submissions.map(sub => (
+                      <tr key={sub._id}>
+                        <td>{sub.trainee?.firstName} {sub.trainee?.lastName}</td>
+                        <td>
+                          {sub.githubUrl ? (
+                            <a href={sub.githubUrl} target="_blank" rel="noreferrer" style={{ overflowWrap: 'anywhere' }}>{sub.githubUrl}</a>
+                          ) : (
+                            <span className="text-muted">No submission before due date</span>
+                          )}
+                        </td>
+                        <td className="text-capitalize">{sub.status}</td>
+                        <td className="text-nowrap">
+                          <div className="d-flex align-items-center gap-2 flex-nowrap">
+                            <button className="btn btn-success btn-sm" onClick={() => handleGrade(sub._id, 'passed')}>Pass</button>
+                            <button className="btn btn-danger btn-sm" onClick={() => handleGrade(sub._id, 'failed')}>Fail</button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </div>
         </div>
