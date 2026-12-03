@@ -3,14 +3,33 @@ import { api } from '../services/api';
 
 export default function SubmissionsModal({ activityId, onClose }) {
   const [submissions, setSubmissions] = useState([]);
+  const [activityDetails, setActivityDetails] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchSubmissions();
+    let active = true;
+    const loadModalData = async () => {
+      setLoading(true);
+      const [submissionResult, activityResult] = await Promise.allSettled([
+        api.getActivitySubmissions(activityId),
+        api.getActivity(activityId),
+      ]);
+
+      if (!active) return;
+      if (submissionResult.status === 'fulfilled') {
+        setSubmissions(Array.isArray(submissionResult.value) ? submissionResult.value : []);
+      } else {
+        console.error('Could not load submissions:', submissionResult.reason);
+      }
+      if (activityResult.status === 'fulfilled') setActivityDetails(activityResult.value);
+      setLoading(false);
+    };
+
+    loadModalData();
+    return () => { active = false; };
   }, [activityId]);
 
   const fetchSubmissions = async () => {
-    setLoading(true);
     try {
       const res = await api.getActivitySubmissions(activityId);
       setSubmissions(Array.isArray(res) ? res : []);
@@ -35,7 +54,16 @@ export default function SubmissionsModal({ activityId, onClose }) {
       <div className="modal-dialog modal-xl">
         <div className="modal-content">
           <div className="modal-header bg-kodigo-navy text-white">
-            <h5 className="modal-title">Submissions</h5>
+            <div className="min-w-0">
+              <h5 className="modal-title mb-1">Submissions</h5>
+              {(activityDetails?.session || activityDetails?.title) && (
+                <div className="small text-white-50 text-truncate" title={`${activityDetails.session?.code || ''} ${activityDetails.session?.title || ''}${activityDetails.title ? ` · ${activityDetails.title}` : ''}`}>
+                  {[activityDetails.session?.code, activityDetails.session?.title, activityDetails.title]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </div>
+              )}
+            </div>
             <button type="button" className="btn-close btn-close-white" onClick={onClose}></button>
           </div>
           <div className="modal-body">
