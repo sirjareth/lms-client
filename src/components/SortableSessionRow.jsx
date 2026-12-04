@@ -27,7 +27,7 @@ export function SortableSessionRow({ session, onEdit, onViewSubmissions, onPubli
       style={style}
       className="d-flex align-items-center justify-content-between p-3 border-bottom text-dark"
     >
-      <div className="d-flex align-items-center gap-3" style={{ flex: '1.7', minWidth: 0 }}>
+      <div className="d-flex align-items-center gap-3" style={{ flex: '2', minWidth: 0 }}>
         <div
           {...attributes}
           {...listeners}
