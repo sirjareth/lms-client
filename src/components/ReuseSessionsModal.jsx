@@ -22,10 +22,12 @@ export default function ReuseSessionsModal({ targetBatchId, targetBatchName, tar
     api.getBatches()
       .then((response) => {
         const allBatches = Array.isArray(response) ? response : response?.batches || [];
-        const available = allBatches.filter((batch) => getId(batch) !== targetBatchId);
+        const currentBatch = allBatches.find((batch) => getId(batch) === getId(targetBatchId));
+        const otherBatches = allBatches.filter((batch) => getId(batch) !== getId(targetBatchId));
+        const available = currentBatch ? [currentBatch, ...otherBatches] : otherBatches;
         if (!active) return;
         setSourceBatches(available);
-        setSourceBatchId(getId(available[0]) || '');
+        setSourceBatchId(getId(currentBatch || available[0]) || '');
       })
       .catch((err) => {
         if (active) setError(err.message || 'Could not load batches.');
@@ -52,7 +54,15 @@ export default function ReuseSessionsModal({ targetBatchId, targetBatchName, tar
         const list = Array.isArray(response) ? response : response?.sessions || [];
         if (!active) return;
         setSessions(list);
-        setSelectedIds(list.map((session) => getId(session)));
+        if (getId(sourceBatchId) === getId(targetBatchId)) {
+          const mostRecentSession = [...list].sort((a, b) => (
+            (Number(b.order) || 0) - (Number(a.order) || 0)
+            || (Date.parse(b.createdAt || '') || 0) - (Date.parse(a.createdAt || '') || 0)
+          ))[0];
+          setSelectedIds(mostRecentSession ? [getId(mostRecentSession)] : []);
+        } else {
+          setSelectedIds(list.map((session) => getId(session)));
+        }
       })
       .catch((err) => {
         if (active) {
@@ -142,6 +152,16 @@ export default function ReuseSessionsModal({ targetBatchId, targetBatchName, tar
       setError('Session code and title are required.');
       return;
     }
+    const existingTargetCodes = new Set(
+      targetSessions.map((session) => session.code?.trim().toUpperCase()).filter(Boolean)
+    );
+    const duplicateTargetCode = sessionsToCopy.find((session) => (
+      existingTargetCodes.has(session.code.trim().toUpperCase())
+    ));
+    if (duplicateTargetCode) {
+      setError(`Session code ${duplicateTargetCode.code} already exists in ${targetBatchName || 'the selected batch'}. Change the code before copying.`);
+      return;
+    }
     const invalidActivity = sessionsToCopy.find((session) => session.activity && (
       !session.activity.title.trim() || !session.activity.testSuite.trim() || !session.activity.instructions.trim()
     ));
@@ -178,7 +198,7 @@ export default function ReuseSessionsModal({ targetBatchId, targetBatchName, tar
             {error && <div className="alert alert-danger" role="alert">{error}</div>}
             {resultMessage && <div className="alert alert-success" role="status">{resultMessage}</div>}
 
-            <label className="form-label fw-semibold" htmlFor="reuse-source-batch">Copy from batch</label>
+            <label className="form-label fw-semibold" htmlFor="reuse-source-batch">Reuse from batch</label>
             <select
               id="reuse-source-batch"
               className="form-select mb-3"
@@ -187,10 +207,10 @@ export default function ReuseSessionsModal({ targetBatchId, targetBatchName, tar
               onChange={(event) => { setSourceBatchId(event.target.value); setStep('select'); }}
             >
               {loadingBatches && <option value="">Loading batches...</option>}
-              {!loadingBatches && sourceBatches.length === 0 && <option value="">No other batches available</option>}
+              {!loadingBatches && sourceBatches.length === 0 && <option value="">No batches available</option>}
               {sourceBatches.map((batch) => (
                 <option key={getId(batch)} value={getId(batch)}>
-                  {batch.name}{batch.isArchived ? ' (Archived)' : ''}
+                  {batch.name}{getId(batch) === getId(targetBatchId) ? ' (Current batch)' : batch.isArchived ? ' (Archived)' : ''}
                 </option>
               ))}
             </select>
@@ -244,7 +264,10 @@ export default function ReuseSessionsModal({ targetBatchId, targetBatchName, tar
               </>
             ) : (
               <div className="d-flex flex-column gap-3">
-                <p className="small text-muted mb-0">Review and change any details before copying. The old batch values are filled in for you.</p>
+                <p className="small text-muted mb-0">
+                  Review and change any details before copying. The selected session details are filled in for you.
+                  {getId(sourceBatchId) === getId(targetBatchId) && ' Since this is the current batch, change the session code so it is unique.'}
+                </p>
                 {selectedSessions.map((session) => {
                   const id = getId(session);
                   const draft = drafts[id];
