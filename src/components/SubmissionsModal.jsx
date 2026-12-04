@@ -49,6 +49,19 @@ export default function SubmissionsModal({ activityId, onClose }) {
     }
   };
 
+  const sortedSubmissions = [...submissions].sort((a, b) => {
+    const aTime = Date.parse(a.submittedAt || '') || 0;
+    const bTime = Date.parse(b.submittedAt || '') || 0;
+    return bTime - aTime;
+  });
+
+  const formatSubmittedAt = (submittedAt) => {
+    if (!submittedAt) return '—';
+    const date = new Date(submittedAt);
+    if (Number.isNaN(date.getTime())) return '—';
+    return date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+  };
+
   return (
     <div className="modal show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}>
       <div className="modal-dialog modal-xl">
@@ -69,23 +82,25 @@ export default function SubmissionsModal({ activityId, onClose }) {
           <div className="modal-body">
             {loading ? <p>Loading...</p> : (
               <div className="table-responsive">
-                <table className="table align-middle mb-0" style={{ minWidth: '720px', tableLayout: 'fixed' }}>
+                <table className="table align-middle mb-0" style={{ minWidth: '900px', tableLayout: 'fixed' }}>
                   <colgroup>
                     <col style={{ width: '17%' }} />
-                    <col style={{ width: '53%' }} />
-                    <col style={{ width: '12%' }} />
-                    <col style={{ width: '18%' }} />
+                    <col style={{ width: '39%' }} />
+                    <col style={{ width: '16%' }} />
+                    <col style={{ width: '11%' }} />
+                    <col style={{ width: '17%' }} />
                   </colgroup>
                   <thead>
                     <tr>
                       <th>Trainee</th>
                       <th>GitHub URL</th>
+                      <th>Submitted</th>
                       <th>Status</th>
                       <th>Action</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {submissions.map(sub => (
+                    {sortedSubmissions.map(sub => (
                       <tr key={sub._id}>
                         <td>{sub.trainee?.firstName} {sub.trainee?.lastName}</td>
                         <td>
@@ -95,6 +110,7 @@ export default function SubmissionsModal({ activityId, onClose }) {
                             <span className="text-muted">No submission before due date</span>
                           )}
                         </td>
+                        <td className="small text-nowrap">{formatSubmittedAt(sub.submittedAt)}</td>
                         <td className="text-capitalize">{sub.status}</td>
                         <td className="text-nowrap">
                           <div className="d-flex align-items-center gap-2 flex-nowrap">
