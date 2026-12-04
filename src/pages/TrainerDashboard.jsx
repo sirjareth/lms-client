@@ -121,7 +121,7 @@ export default function TrainerDashboard() {
     }
   };
 
-  const handleReuseSessions = async (sourceSessions) => {
+  const handleReuseSessions = async (sourceSessions, publicationStatus = 'draft') => {
     setReusingSessions(true);
     const existingCodes = new Set(sessions.map((session) => session.code?.trim().toUpperCase()).filter(Boolean));
     let nextOrder = sessions.reduce((highest, session) => Math.max(highest, Number(session.order) || 0), 0) + 1;
@@ -146,6 +146,7 @@ export default function TrainerDashboard() {
             title: source.title,
             order: Number(source.order) || nextOrder,
             discussedAt: parseLocalDateInputValue(source.discussedAt || toLocalDateInputValue()),
+            status: publicationStatus,
           });
           newSession = sessionResponse.session || sessionResponse;
           if (!newSession?._id) throw new Error('The new session was not returned by the server.');
@@ -176,7 +177,8 @@ export default function TrainerDashboard() {
       }
 
       await fetchBatchDetails(selectedBatchId);
-      const parts = [`Copied ${copiedSessions} session${copiedSessions === 1 ? '' : 's'} and ${copiedActivities} linked activit${copiedActivities === 1 ? 'y' : 'ies'}.`];
+      const action = publicationStatus === 'draft' ? 'Saved' : 'Copied and published';
+      const parts = [`${action} ${copiedSessions} session${copiedSessions === 1 ? '' : 's'} and ${copiedActivities} linked activit${copiedActivities === 1 ? 'y' : 'ies'}${publicationStatus === 'draft' ? ' as drafts' : ''}.`];
       if (skipped) parts.push(`Skipped ${skipped} duplicate session code${skipped === 1 ? '' : 's'}.`);
       if (failures.length) parts.push(`Could not copy ${failures.length}: ${failures.join('; ')}`);
       return { message: parts.join(' ') };

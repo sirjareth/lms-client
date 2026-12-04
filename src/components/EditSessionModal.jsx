@@ -105,13 +105,14 @@ export default function EditSessionModal({ session, onClose, onSuccess }) {
     }
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e, forcedPublicationStatus) => {
     e.preventDefault();
+    const nextPublicationStatus = forcedPublicationStatus || publicationStatus;
     if (!code || !title) {
       setError('Please fill in all required session fields.');
       return;
     }
-    if (publicationStatus === 'scheduled') {
+    if (nextPublicationStatus === 'scheduled') {
       if (!publishAt) {
         setError('Choose when this session should be published.');
         return;
@@ -153,8 +154,8 @@ export default function EditSessionModal({ session, onClose, onSuccess }) {
         code: code.trim().toUpperCase(),
         title: title.trim(),
         discussedAt: discussedAt ? new Date(discussedAt) : undefined,
-        status: publicationStatus,
-        publishAt: publicationStatus === 'scheduled' ? new Date(publishAt) : undefined
+        status: nextPublicationStatus,
+        publishAt: nextPublicationStatus === 'scheduled' ? new Date(publishAt) : undefined
       });
 
       onSuccess();
@@ -311,8 +312,16 @@ export default function EditSessionModal({ session, onClose, onSuccess }) {
               <button type="button" className="btn btn-danger btn-sm px-3" onClick={handleDeleteSession} disabled={deleting || loading}>
                 <i className="bi bi-trash me-1"></i> {deleting ? 'Deleting Session...' : 'Delete Session'}
               </button>
-              <div>
-                <button type="button" className="btn btn-secondary btn-sm px-4 me-2" onClick={onClose}>Cancel</button>
+              <div className="d-flex gap-2">
+                <button type="button" className="btn btn-secondary btn-sm px-4" onClick={onClose}>Cancel</button>
+                <button
+                  type="button"
+                  className="btn btn-outline-secondary btn-sm px-4"
+                  onClick={(event) => handleSubmit(event, 'draft')}
+                  disabled={loading || deleting || activityLoading || Boolean(activityLoadError)}
+                >
+                  {loading ? 'Saving draft...' : 'Save as Draft'}
+                </button>
                 <button type="submit" className="btn btn-primary btn-sm px-4" disabled={loading || deleting || activityLoading || Boolean(activityLoadError)}>
                   {loading ? 'Saving...' : publicationStatus === 'published' ? 'Save & Publish' : 'Save Changes'}
                 </button>

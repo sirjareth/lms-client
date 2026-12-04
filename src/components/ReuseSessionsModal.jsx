@@ -138,7 +138,7 @@ export default function ReuseSessionsModal({ targetBatchId, targetBatchName, tar
     }));
   };
 
-  const handleCopy = async () => {
+  const handleCopy = async (publicationStatus = 'draft') => {
     if (!selectedSessions.length) {
       setError('Select at least one session to reuse.');
       return;
@@ -173,7 +173,7 @@ export default function ReuseSessionsModal({ targetBatchId, targetBatchName, tar
     setError('');
     setResultMessage('');
     try {
-      const result = await onCopy(sessionsToCopy);
+      const result = await onCopy(sessionsToCopy, publicationStatus);
       setResultMessage(result.message);
     } catch (err) {
       setError(err.message || 'Could not reuse these sessions.');
@@ -341,8 +341,11 @@ export default function ReuseSessionsModal({ targetBatchId, targetBatchName, tar
             {step === 'review' ? (
               <>
                 <button type="button" className="btn btn-outline-secondary btn-sm px-4" onClick={() => { setStep('select'); setResultMessage(''); }} disabled={copying}>Back</button>
-                <button type="button" className="btn btn-primary btn-sm px-4" onClick={handleCopy} disabled={copying || selectedSessions.length === 0}>
-                  {copying ? 'Copying...' : 'Copy selected'}
+                <button type="button" className="btn btn-outline-primary btn-sm px-4" onClick={() => handleCopy('draft')} disabled={copying || selectedSessions.length === 0}>
+                  {copying ? 'Saving...' : 'Save as Draft'}
+                </button>
+                <button type="button" className="btn btn-primary btn-sm px-4" onClick={() => handleCopy('published')} disabled={copying || selectedSessions.length === 0}>
+                  {copying ? 'Copying...' : 'Copy & Publish'}
                 </button>
               </>
             ) : (
