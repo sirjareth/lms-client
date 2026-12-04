@@ -300,7 +300,9 @@ export const api = {
     const res = await fetch(`${API_URL}/submissions/activity/${activityId}`, {
       headers: getHeaders(),
     });
-    return res.json();
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || data.error?.message || 'Could not load submissions.');
+    return data;
   },
 
   getCheckResult: async (submissionId) => {
@@ -319,7 +321,9 @@ export const api = {
       headers: getHeaders(),
       body: JSON.stringify({ status }),
     });
-    return res.json();
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || data.error?.message || 'Could not update the submission grade.');
+    return data;
   },
 
   recheckSubmission: async (submissionId) => {

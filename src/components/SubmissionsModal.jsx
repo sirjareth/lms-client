@@ -6,6 +6,8 @@ export default function SubmissionsModal({ activityId, onClose }) {
   const [activityDetails, setActivityDetails] = useState(null);
   const [loading, setLoading] = useState(true);
   const [expandedTrainees, setExpandedTrainees] = useState({});
+  const [gradingSubmissionId, setGradingSubmissionId] = useState(null);
+  const [gradeError, setGradeError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -36,17 +38,22 @@ export default function SubmissionsModal({ activityId, onClose }) {
       setSubmissions(Array.isArray(res) ? res : []);
     } catch (err) {
       console.error(err);
+      throw err;
     } finally {
       setLoading(false);
     }
   };
 
   const handleGrade = async (submissionId, status) => {
+    setGradingSubmissionId(submissionId);
+    setGradeError('');
     try {
       await api.gradeSubmissionManually(submissionId, status);
-      fetchSubmissions();
+      await fetchSubmissions();
     } catch (err) {
-      alert('Failed to update grade');
+      setGradeError(err.message || 'Failed to update grade. Please try again.');
+    } finally {
+      setGradingSubmissionId(null);
     }
   };
 
@@ -107,6 +114,7 @@ export default function SubmissionsModal({ activityId, onClose }) {
             <button type="button" className="btn-close btn-close-white" onClick={onClose}></button>
           </div>
           <div className="modal-body">
+            {gradeError && <div className="alert alert-danger py-2" role="alert">{gradeError}</div>}
             {loading ? <p>Loading...</p> : (
               <div className="table-responsive">
                 <table className="table align-middle mb-0" style={{ minWidth: '900px', tableLayout: 'fixed' }}>
@@ -132,6 +140,8 @@ export default function SubmissionsModal({ activityId, onClose }) {
                       const history = attempts.slice(1);
                       const traineeName = `${latest.trainee?.firstName || ''} ${latest.trainee?.lastName || ''}`.trim() || 'Unknown trainee';
                       const isHistoryExpanded = Boolean(expandedTrainees[traineeKey]);
+                      const isAutoChecking = latest.status === 'queued' || latest.status === 'checking';
+                      const isGrading = gradingSubmissionId === latest._id;
 
                       return (
                         <Fragment key={traineeKey}>
@@ -154,8 +164,22 @@ export default function SubmissionsModal({ activityId, onClose }) {
                             <td className="text-capitalize">{latest.status}</td>
                             <td className="text-nowrap">
                               <div className="d-flex align-items-center gap-2 flex-nowrap">
-                                <button className="btn btn-success btn-sm" onClick={() => handleGrade(latest._id, 'passed')}>Pass</button>
-                                <button className="btn btn-danger btn-sm" onClick={() => handleGrade(latest._id, 'failed')}>Fail</button>
+                                <button
+                                  className="btn btn-success btn-sm"
+                                  onClick={() => handleGrade(latest._id, 'passed')}
+                                  disabled={isAutoChecking || Boolean(gradingSubmissionId)}
+                                  title={isAutoChecking ? 'Wait for the automatic check to finish before grading.' : 'Mark as passed'}
+                                >
+                                  {isGrading ? 'Saving...' : 'Pass'}
+                                </button>
+                                <button
+                                  className="btn btn-danger btn-sm"
+                                  onClick={() => handleGrade(latest._id, 'failed')}
+                                  disabled={isAutoChecking || Boolean(gradingSubmissionId)}
+                                  title={isAutoChecking ? 'Wait for the automatic check to finish before grading.' : 'Mark as failed'}
+                                >
+                                  {isGrading ? 'Saving...' : 'Fail'}
+                                </button>
                               </div>
                             </td>
                           </tr>
