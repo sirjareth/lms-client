@@ -397,7 +397,7 @@ export default function TraineeDashboard() {
                       </div>
                       {submission && (
                         <div className="text-muted" style={{ fontSize: '0.75rem' }}>
-                          Graded by: {submission.gradedBy?.name || 'CodeGo auto-checker'} @ {new Date(submission.gradedAt || submission.submittedAt).toLocaleString()}
+                          Graded by: {submission.gradedByName || [submission.gradedBy?.firstName, submission.gradedBy?.lastName].filter(Boolean).join(' ') || (submission.gradeSource === 'manual' ? 'Instructor' : 'CodeGo auto-checker')} @ {new Date(submission.gradedAt || submission.submittedAt).toLocaleString()}
                         </div>
                       )}
                     </div>

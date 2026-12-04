@@ -130,10 +130,16 @@ export default function TestResultModal({ submissionId, onClose }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const isPassed = result
-    && !result.errorType
-    && Number(result.testsTotal) > 0
-    && (Number(result.testsPassed) / Number(result.testsTotal)) >= 0.8;
+  const manualStatus = result?.submission?.gradeSource === 'manual'
+    ? result.submission.status
+    : null;
+  const isManuallyGraded = manualStatus === 'passed' || manualStatus === 'failed';
+  const isPassed = isManuallyGraded
+    ? manualStatus === 'passed'
+    : result
+      && !result.errorType
+      && Number(result.testsTotal) > 0
+      && (Number(result.testsPassed) / Number(result.testsTotal)) >= 0.8;
   const failureInfo = result && !isPassed ? getFailureInfo(result) : null;
   const tests = Array.isArray(result?.tests) ? result.tests : [];
   const total = Number(result?.testsTotal) || tests.length;
@@ -146,7 +152,17 @@ export default function TestResultModal({ submissionId, onClose }) {
         const res = await api.getCheckResult(submissionId);
         if (!active) return;
         if (res.checkResult) {
-          setResult(res.checkResult);
+          setResult({ ...res.checkResult, submission: res.submission });
+        } else if (res.submission) {
+          setResult({
+            testsTotal: 0,
+            testsPassed: 0,
+            tests: [],
+            errorType: null,
+            durationMs: 0,
+            checkedAt: res.submission.gradedAt || res.submission.submittedAt,
+            submission: res.submission,
+          });
         } else if (res._id) {
           setResult(res);
         } else {
@@ -191,22 +207,32 @@ export default function TestResultModal({ submissionId, onClose }) {
                 <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 p-3 bg-light rounded border">
                   <div>
                     <h4 className="fw-bold mb-1">
-                      {total > 0 ? `${passed} of ${total} checks passed` : 'Automatic check did not run'}
+                      {isManuallyGraded
+                        ? `Manually marked ${manualStatus === 'passed' ? 'Passed' : 'Failed'}`
+                        : total > 0 ? `${passed} of ${total} checks passed` : 'Automatic check did not run'}
                     </h4>
                     <span className="text-muted small">
-                      Checked {new Date(result.checkedAt || Date.now()).toLocaleString()} · {formatDuration(result.durationMs)}
+                      {isManuallyGraded
+                        ? `Graded ${new Date(result.submission.gradedAt || result.checkedAt || Date.now()).toLocaleString()}`
+                        : `Checked ${new Date(result.checkedAt || Date.now()).toLocaleString()} · ${formatDuration(result.durationMs)}`}
                     </span>
                   </div>
                   {isPassed ? (
-                    <span className="badge-pass fs-6"><i className="bi bi-check-circle-fill me-1"></i> PASSED</span>
-                  ) : failureInfo?.kind === 'system' ? (
+                    <span className="badge-pass fs-6"><i className="bi bi-check-circle-fill me-1"></i> {isManuallyGraded ? 'MANUALLY PASSED' : 'PASSED'}</span>
+                  ) : !isManuallyGraded && failureInfo?.kind === 'system' ? (
                     <span className="badge bg-warning text-dark fs-6"><i className="bi bi-exclamation-circle-fill me-1"></i> CHECKER ISSUE</span>
                   ) : (
-                    <span className="badge-fail fs-6"><i className="bi bi-x-circle-fill me-1"></i> FAILED</span>
+                    <span className="badge-fail fs-6"><i className="bi bi-x-circle-fill me-1"></i> {isManuallyGraded ? 'MANUALLY FAILED' : 'FAILED'}</span>
                   )}
                 </div>
 
-                {failureInfo && (
+                {isManuallyGraded && (
+                  <div className="alert alert-info mb-4" role="status">
+                    Manually graded by {[result.submission.gradedBy?.firstName, result.submission.gradedBy?.lastName].filter(Boolean).join(' ') || result.submission.gradedBy?.email || 'your instructor'}.
+                  </div>
+                )}
+
+                {!isManuallyGraded && failureInfo && (
                   <div className={`alert ${failureInfo.kind === 'system' ? 'alert-warning' : 'alert-danger'} mb-4`} role="alert">
                     <div className="fw-bold mb-1">{failureInfo.title}</div>
                     <div>{failureInfo.message}</div>
@@ -216,7 +242,9 @@ export default function TestResultModal({ submissionId, onClose }) {
 
                 {tests.length > 0 ? (
                   <>
-                    <h6 className="fw-bold mb-3 text-kodigo-navy">Check details</h6>
+                    <h6 className="fw-bold mb-3 text-kodigo-navy">
+                      {isManuallyGraded ? 'Automatic checker details' : 'Check details'}
+                    </h6>
                     <div className="list-group">
                       {tests.map((test, index) => (
                         <div key={`${test.name}-${index}`} className={`list-group-item d-flex flex-column gap-1 py-3 ${test.passed ? 'border-success-subtle' : 'border-danger-subtle'}`}>
@@ -235,7 +263,7 @@ export default function TestResultModal({ submissionId, onClose }) {
                       ))}
                     </div>
                   </>
-                ) : !isPassed && result.errorType !== 'late' ? (
+                ) : !isManuallyGraded && !isPassed && result.errorType !== 'late' ? (
                   <p className="text-muted small mb-0">No individual test details are available for this check.</p>
                 ) : null}
               </>
