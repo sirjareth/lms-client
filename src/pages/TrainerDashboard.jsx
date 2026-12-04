@@ -302,12 +302,12 @@ export default function TrainerDashboard() {
           onDragEnd={handleDragEnd}
         >
           <div className="table-light border-bottom d-flex align-items-center p-3 small text-muted text-uppercase fw-bold">
-            <div className="px-2" style={{ flex: '2' }}>Session / Activity</div>
-            <div style={{ flex: '1' }}>Submitted</div>
-            <div style={{ flex: '1' }}>Passed</div>
-            <div style={{ flex: '1' }}>Failed</div>
-            <div style={{ flex: '1.5' }}>Pass rate</div>
-            <div className="text-end px-2" style={{ flex: '1.5' }}>Actions</div>
+            <div className="px-2" style={{ flex: '1.7', minWidth: 0 }}>Session / Activity</div>
+            <div style={{ flex: '0.75' }}>Submitted</div>
+            <div style={{ flex: '0.75' }}>Passed</div>
+            <div style={{ flex: '0.75' }}>Failed</div>
+            <div style={{ flex: '1.15' }}>Pass rate</div>
+            <div className="text-end px-2" style={{ flex: '2.4', minWidth: '280px' }}>Actions</div>
           </div>
 
           {sessions.length === 0 ? (
