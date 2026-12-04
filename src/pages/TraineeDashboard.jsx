@@ -24,6 +24,11 @@ export default function TraineeDashboard() {
   const [activeTestSubmissionId, setActiveTestSubmissionId] = useState(null);
   const [activeFeedbackSession, setActiveFeedbackSession] = useState(null);
 
+  const batchNumber = selectedBatch?.name?.match(/(?:batch|b)\s*[-#]?\s*(\d+)/i)?.[1];
+  const batchCode = batchNumber
+    ? `B${batchNumber}`
+    : (selectedBatch?.name || 'Batch').trim().replace(/\s+/g, '-').toUpperCase();
+
   useEffect(() => {
     fetchDashboardData();
   }, []);
@@ -266,7 +271,12 @@ export default function TraineeDashboard() {
 
       {/* Sessions List Container */}
       <div className="bg-kodigo-navy text-white p-3 rounded-top d-flex justify-content-between align-items-center mb-0">
-        <h6 className="mb-0 fw-bold">{selectedBatch?.name || 'Batch'} · {selectedBatch?.programTitle || 'Java'} Fundamentals - {sessions.length} Sessions</h6>
+        <h6
+          className="mb-0 font-monospace fw-bold"
+          style={{ fontSize: '0.98rem', letterSpacing: '0.045em', color: '#f8fafc' }}
+        >
+          PRJ-{batchCode}-{sessions.length} Sessions
+        </h6>
         <span className="small">{passedCount} / {totalActivities} passed</span>
       </div>
 
