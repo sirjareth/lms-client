@@ -302,7 +302,7 @@ export default function TrainerDashboard() {
           onDragEnd={handleDragEnd}
         >
           <div className="table-light border-bottom d-flex align-items-center p-3 small text-muted text-uppercase fw-bold">
-            <div className="px-2" style={{ flex: '2', minWidth: 0 }}>Session / Activity</div>
+            <div className="px-2" style={{ flex: '2.5', minWidth: 0 }}>Session / Activity</div>
             <div style={{ flex: '0.75' }}>Submitted</div>
             <div style={{ flex: '0.75' }}>Passed</div>
             <div style={{ flex: '0.75' }}>Failed</div>
