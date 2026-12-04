@@ -34,6 +34,19 @@ function getFailureInfo(result) {
     };
   }
 
+  const missingActivityMatch = diagnostic.match(
+    /Required activity class not found:\s*([A-Za-z_$][\w$]*)\.\s*Expected package:\s*([A-Za-z_$][\w$.]*)/i
+  );
+  if (missingActivityMatch) {
+    const [, className, packageName] = missingActivityMatch;
+    return {
+      kind: 'student',
+      title: 'Required activity class or package not found',
+      message: `The checker could not find ${className} in package ${packageName}.`,
+      nextStep: `Check that your file is named ${className}.java, declares package ${packageName}, and contains public class ${className}.`,
+    };
+  }
+
   if (result?.errorType === 'clone_failed' || /repository not found|could not read from remote repository|failed to clone/i.test(diagnostic)) {
     return {
       kind: 'student',
