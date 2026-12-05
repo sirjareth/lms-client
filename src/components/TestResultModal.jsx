@@ -268,7 +268,7 @@ export default function TestResultModal({ submissionId, onClose }) {
                 ) : null}
 
                 <div className="alert alert-info small mt-4 mb-0" role="note">
-                  Automated checking may occasionally be incorrect. If you think this result is wrong, please contact your instructor.
+                  Automated checking can make mistakes. If you think this result is wrong, please contact your instructor.
                 </div>
               </>
             ) : (
