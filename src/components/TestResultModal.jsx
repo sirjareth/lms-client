@@ -266,6 +266,10 @@ export default function TestResultModal({ submissionId, onClose }) {
                 ) : !isManuallyGraded && !isPassed && result.errorType !== 'late' ? (
                   <p className="text-muted small mb-0">No individual test details are available for this check.</p>
                 ) : null}
+
+                <div className="alert alert-info small mt-4 mb-0" role="note">
+                  Automated checking may occasionally be incorrect. If you think this result is wrong, please contact your instructor.
+                </div>
               </>
             ) : (
               <p className="text-muted text-center py-3 mb-0">No test results are available.</p>
