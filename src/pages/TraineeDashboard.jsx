@@ -118,6 +118,40 @@ export default function TraineeDashboard() {
     }
   };
 
+  // Keep the trainee's session/activity details current while the dashboard is open.
+  // In particular, trainers can update an activity's instruction link after a
+  // trainee has already loaded this page.
+  useEffect(() => {
+    const batchId = selectedBatch?._id;
+    if (!batchId) return undefined;
+
+    let isMounted = true;
+    const refreshSessions = async () => {
+      if (document.visibilityState !== 'visible') return;
+
+      try {
+        const sessionsRes = await api.getSessionsByBatch(batchId);
+        const sessionsList = Array.isArray(sessionsRes)
+          ? sessionsRes
+          : sessionsRes?.sessions || [];
+        if (isMounted) setSessions(sessionsList);
+      } catch (refreshError) {
+        console.error('Unable to refresh trainee sessions:', refreshError);
+      }
+    };
+
+    window.addEventListener('focus', refreshSessions);
+    document.addEventListener('visibilitychange', refreshSessions);
+    const interval = setInterval(refreshSessions, 30_000);
+
+    return () => {
+      isMounted = false;
+      window.removeEventListener('focus', refreshSessions);
+      document.removeEventListener('visibilitychange', refreshSessions);
+      clearInterval(interval);
+    };
+  }, [selectedBatch?._id]);
+
   const handleUrlChange = (activityId, value) => {
     setGithubUrls((prev) => ({ ...prev, [activityId]: value }));
   };
