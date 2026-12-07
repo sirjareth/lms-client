@@ -14,6 +14,7 @@ export default function NewSessionModal({ batchId, onClose, onSuccess }) {
   const [hasActivity, setHasActivity] = useState(true);
   const [activityTitle, setActivityTitle] = useState('');
   const [activityType, setActivityType] = useState('activity');
+  const [checkingMethod, setCheckingMethod] = useState('auto');
   const [testSuitePath, setTestSuitePath] = useState('');
   const [instructions, setInstructions] = useState('');
   const [dueAt, setDueAt] = useState(() => toLocalDateTimeInputValue(getTodayAtEndOfDay()));
@@ -62,6 +63,7 @@ export default function NewSessionModal({ batchId, onClose, onSuccess }) {
           session: sessionId,
           title: activityTitle.trim() || title.trim(),
           type: activityType,
+          checkingMethod,
           testSuite: testSuitePath.trim(),
           instructions: instructions.trim(),
           dueAt: dueAt ? new Date(dueAt) : undefined
@@ -191,16 +193,24 @@ export default function NewSessionModal({ batchId, onClose, onSuccess }) {
                       <option value="exam">Exam</option>
                     </select>
                   </div>
+                  <div className="col-md-6">
+                    <label className="form-label small fw-bold">Checking Method</label>
+                    <select className="form-select" value={checkingMethod} onChange={(e) => setCheckingMethod(e.target.value)}>
+                      <option value="auto">Auto-check</option>
+                      <option value="manual">Manual checking by trainer</option>
+                    </select>
+                  </div>
                   <div className="col-md-12">
-                    <label className="form-label small fw-bold">Test Suite Path *</label>
+                    <label className="form-label small fw-bold">Test Suite Path {checkingMethod === 'auto' ? '*' : '(optional)'}</label>
                     <input
                       type="text"
                       className="form-control font-monospace"
                       placeholder="e.g. src/test/java/com/joysistvi/s05/activity/"
                       value={testSuitePath}
                       onChange={(e) => setTestSuitePath(e.target.value)}
-                      required
+                      required={checkingMethod === 'auto'}
                     />
+                    <div className="form-text">Only used for Auto-check.</div>
                   </div>
                   <div className="col-md-12">
                     <label className="form-label small fw-bold">Instructions URL *</label>

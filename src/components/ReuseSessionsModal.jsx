@@ -108,6 +108,7 @@ export default function ReuseSessionsModal({ targetBatchId, targetBatchName, tar
         activity: session.activity ? {
           title: session.activity.title || session.title || '',
           type: session.activity.type || 'activity',
+          checkingMethod: session.activity.checkingMethod || 'auto',
           testSuite: session.activity.testSuite || '',
           instructions: session.activity.instructions || '',
           dueAt,
@@ -163,7 +164,9 @@ export default function ReuseSessionsModal({ targetBatchId, targetBatchName, tar
       return;
     }
     const invalidActivity = sessionsToCopy.find((session) => session.activity && (
-      !session.activity.title.trim() || !session.activity.testSuite.trim() || !session.activity.instructions.trim()
+      !session.activity.title.trim()
+      || ((session.activity.checkingMethod || 'auto') === 'auto' && !session.activity.testSuite.trim())
+      || !session.activity.instructions.trim()
     ));
     if (invalidActivity) {
       setError(`Please complete the activity details for ${invalidActivity.code}.`);
@@ -310,9 +313,17 @@ export default function ReuseSessionsModal({ targetBatchId, targetBatchName, tar
                                 <option value="exam">Exam</option>
                               </select>
                             </div>
+                            <div className="col-md-6">
+                              <label className="form-label small fw-semibold">Checking Method</label>
+                              <select className="form-select form-select-sm" value={draft.activity.checkingMethod || 'auto'} onChange={(event) => updateActivityDraft(id, 'checkingMethod', event.target.value)}>
+                                <option value="auto">Auto-check</option>
+                                <option value="manual">Manual checking by trainer</option>
+                              </select>
+                            </div>
                             <div className="col-12">
-                              <label className="form-label small fw-semibold">Test Suite Path *</label>
+                              <label className="form-label small fw-semibold">Test Suite Path {(draft.activity.checkingMethod || 'auto') === 'auto' ? '*' : '(optional)'}</label>
                               <input className="form-control form-control-sm font-monospace" value={draft.activity.testSuite} onChange={(event) => updateActivityDraft(id, 'testSuite', event.target.value)} />
+                              <div className="form-text">Only used for Auto-check.</div>
                             </div>
                             <div className="col-12">
                               <label className="form-label small fw-semibold">Instructions URL *</label>

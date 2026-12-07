@@ -22,6 +22,7 @@ export default function EditSessionModal({ session, onClose, onSuccess }) {
   const [hasActivity, setHasActivity] = useState(!!session.activity);
   const [activityTitle, setActivityTitle] = useState(session.activity?.title || '');
   const [activityType, setActivityType] = useState(session.activity?.type || 'activity');
+  const [checkingMethod, setCheckingMethod] = useState(session.activity?.checkingMethod || 'auto');
   const [testSuitePath, setTestSuitePath] = useState(session.activity?.testSuite || '');
   const [instructions, setInstructions] = useState(session.activity?.instructions || '');
   const [dueAt, setDueAt] = useState(
@@ -51,6 +52,7 @@ export default function EditSessionModal({ session, onClose, onSuccess }) {
         setHasActivity(true);
         setActivityTitle(activity.title || '');
         setActivityType(activity.type || 'activity');
+        setCheckingMethod(activity.checkingMethod || 'auto');
         setTestSuitePath(activity.testSuite || '');
         setInstructions(activity.instructions || '');
         setDueAt(toDateTimeLocalValue(activity.dueAt));
@@ -77,6 +79,7 @@ export default function EditSessionModal({ session, onClose, onSuccess }) {
       await api.deleteActivity(session.activity._id);
       setHasActivity(false);
       setActivityTitle('');
+      setCheckingMethod('auto');
       setTestSuitePath('');
       setInstructions('');
       setDueAt('');
@@ -133,6 +136,7 @@ export default function EditSessionModal({ session, onClose, onSuccess }) {
         const activityData = {
           title: activityTitle.trim() || title.trim(),
           type: activityType,
+          checkingMethod,
           testSuite: testSuitePath.trim(),
           instructions: instructions.trim(),
           dueAt: dueAt ? new Date(dueAt) : undefined
@@ -269,14 +273,23 @@ export default function EditSessionModal({ session, onClose, onSuccess }) {
                       <option value="exam">Exam</option>
                     </select>
                   </div>
+                  <div className="col-md-6">
+                    <label className="form-label small fw-bold">Checking Method</label>
+                    <select className="form-select" value={checkingMethod} onChange={(e) => setCheckingMethod(e.target.value)}>
+                      <option value="auto">Auto-check</option>
+                      <option value="manual">Manual checking by trainer</option>
+                    </select>
+                  </div>
                   <div className="col-md-12">
-                    <label className="form-label small fw-bold">Test Suite Path</label>
+                    <label className="form-label small fw-bold">Test Suite Path {checkingMethod === 'auto' ? '*' : '(optional)'}</label>
                     <input
                       type="text"
                       className="form-control font-monospace"
                       value={testSuitePath}
                       onChange={(e) => setTestSuitePath(e.target.value)}
+                      required={checkingMethod === 'auto'}
                     />
+                    <div className="form-text">Only used for Auto-check.</div>
                   </div>
                   <div className="col-md-12">
                     <label className="form-label small fw-bold">Instructions URL *</label>

@@ -133,6 +133,7 @@ export default function TestResultModal({ submissionId, onClose }) {
   const manualStatus = result?.submission?.gradeSource === 'manual'
     ? result.submission.status
     : null;
+  const isPendingManualReview = result?.submission?.status === 'pending_review';
   const isManuallyGraded = manualStatus === 'passed' || manualStatus === 'failed';
   const isPassed = isManuallyGraded
     ? manualStatus === 'passed'
@@ -140,7 +141,7 @@ export default function TestResultModal({ submissionId, onClose }) {
       && !result.errorType
       && Number(result.testsTotal) > 0
       && (Number(result.testsPassed) / Number(result.testsTotal)) >= 0.8;
-  const failureInfo = result && !isPassed ? getFailureInfo(result) : null;
+  const failureInfo = result && !isPendingManualReview && !isPassed ? getFailureInfo(result) : null;
   const tests = Array.isArray(result?.tests) ? result.tests : [];
   const total = Number(result?.testsTotal) || tests.length;
   const passed = Number(result?.testsPassed) || 0;
@@ -207,17 +208,23 @@ export default function TestResultModal({ submissionId, onClose }) {
                 <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 p-3 bg-light rounded border">
                   <div>
                     <h4 className="fw-bold mb-1">
-                      {isManuallyGraded
+                      {isPendingManualReview
+                        ? 'Waiting for trainer review'
+                        : isManuallyGraded
                         ? `Manually marked ${manualStatus === 'passed' ? 'Passed' : 'Failed'}`
                         : total > 0 ? `${passed} of ${total} checks passed` : 'Automatic check did not run'}
                     </h4>
                     <span className="text-muted small">
-                      {isManuallyGraded
+                      {isPendingManualReview
+                        ? `Submitted ${new Date(result.submission.submittedAt || Date.now()).toLocaleString()}`
+                        : isManuallyGraded
                         ? `Graded ${new Date(result.submission.gradedAt || result.checkedAt || Date.now()).toLocaleString()}`
                         : `Checked ${new Date(result.checkedAt || Date.now()).toLocaleString()} · ${formatDuration(result.durationMs)}`}
                     </span>
                   </div>
-                  {isPassed ? (
+                  {isPendingManualReview ? (
+                    <span className="badge bg-primary fs-6">FOR TRAINER REVIEW</span>
+                  ) : isPassed ? (
                     <span className="badge-pass fs-6"><i className="bi bi-check-circle-fill me-1"></i> {isManuallyGraded ? 'MANUALLY PASSED' : 'PASSED'}</span>
                   ) : !isManuallyGraded && failureInfo?.kind === 'system' ? (
                     <span className="badge bg-warning text-dark fs-6"><i className="bi bi-exclamation-circle-fill me-1"></i> CHECKER ISSUE</span>
@@ -232,7 +239,13 @@ export default function TestResultModal({ submissionId, onClose }) {
                   </div>
                 )}
 
-                {!isManuallyGraded && failureInfo && (
+                {isPendingManualReview && (
+                  <div className="alert alert-info mb-4" role="status">
+                    Your submission has been received. Your trainer will review it and mark it as passed or failed.
+                  </div>
+                )}
+
+                {!isPendingManualReview && !isManuallyGraded && failureInfo && (
                   <div className={`alert ${failureInfo.kind === 'system' ? 'alert-warning' : 'alert-danger'} mb-4`} role="alert">
                     <div className="fw-bold mb-1">{failureInfo.title}</div>
                     <div>{failureInfo.message}</div>
@@ -263,13 +276,15 @@ export default function TestResultModal({ submissionId, onClose }) {
                       ))}
                     </div>
                   </>
-                ) : !isManuallyGraded && !isPassed && result.errorType !== 'late' ? (
+                ) : !isPendingManualReview && !isManuallyGraded && !isPassed && result.errorType !== 'late' ? (
                   <p className="text-muted small mb-0">No individual test details are available for this check.</p>
                 ) : null}
 
-                <div className="alert alert-info small mt-4 mb-0" role="note">
-                  Automated checking can make mistakes. If you think this result is wrong, please contact your instructor.
-                </div>
+                {!isPendingManualReview && !isManuallyGraded && (
+                  <div className="alert alert-info small mt-4 mb-0" role="note">
+                    Automated checking can make mistakes. If you think this result is wrong, please contact your instructor.
+                  </div>
+                )}
               </>
             ) : (
               <p className="text-muted text-center py-3 mb-0">No test results are available.</p>

@@ -110,6 +110,11 @@ export default function SubmissionsModal({ activityId, onClose }) {
                     .join(' · ')}
                 </div>
               )}
+              {activityDetails && (
+                <div className="small text-white-50">
+                  Checking method: {activityDetails.checkingMethod === 'manual' ? 'Manual review' : 'Auto-check'}
+                </div>
+              )}
             </div>
             <button type="button" className="btn-close btn-close-white" onClick={onClose}></button>
           </div>
@@ -161,7 +166,7 @@ export default function SubmissionsModal({ activityId, onClose }) {
                             </td>
                             <td>{renderGitHubUrl(latest)}</td>
                             <td className="small text-nowrap">{formatSubmittedAt(latest.submittedAt)}</td>
-                            <td className="text-capitalize">{latest.status}</td>
+                            <td>{latest.status === 'pending_review' ? 'Awaiting trainer review' : latest.status}</td>
                             <td className="text-nowrap">
                               <div className="d-flex align-items-center gap-2 flex-nowrap">
                                 <button
@@ -202,7 +207,7 @@ export default function SubmissionsModal({ activityId, onClose }) {
                                         <tr key={attempt._id}>
                                           <td className="text-nowrap">{formatSubmittedAt(attempt.submittedAt)}</td>
                                           <td>{renderGitHubUrl(attempt)}</td>
-                                          <td className="text-capitalize">{attempt.status}</td>
+                                          <td>{attempt.status === 'pending_review' ? 'Awaiting trainer review' : attempt.status}</td>
                                           <td>{attempt.attemptNo || '—'}</td>
                                         </tr>
                                       ))}

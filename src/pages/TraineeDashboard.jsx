@@ -52,16 +52,18 @@ export default function TraineeDashboard() {
     };
   }, []);
 
-  // Auto-poll silently if any submission is currently queued or checking
+  // Poll active checks quickly and manual-review submissions less frequently,
+  // so the trainee sees the trainer's grade without refreshing the page.
   useEffect(() => {
-    const hasPending = Object.values(submissions).some(
+    const hasAutoCheck = Object.values(submissions).some(
       (sub) => sub.status === 'queued' || sub.status === 'checking'
     );
-    if (!hasPending) return;
+    const hasManualReview = Object.values(submissions).some((sub) => sub.status === 'pending_review');
+    if (!hasAutoCheck && !hasManualReview) return;
 
     const interval = setInterval(() => {
       fetchDashboardData(true);
-    }, 3000);
+    }, hasAutoCheck ? 3000 : 15000);
 
     return () => clearInterval(interval);
   }, [submissions]);
@@ -167,7 +169,9 @@ export default function TraineeDashboard() {
 
   const handleSubmit = async (e, activityId) => {
     if (e) e.preventDefault();
-    if (checkerBusy) return;
+    const activity = sessions.map((session) => session.activity).find((item) => item?._id?.toString() === activityId.toString());
+    const isManualReview = activity?.checkingMethod === 'manual';
+    if (checkerBusy && !isManualReview) return;
     const url = githubUrls[activityId];
     if (!url || !url.trim()) return;
 
@@ -176,12 +180,15 @@ export default function TraineeDashboard() {
     // Optimistic UI update
     setSubmissions(prev => ({
       ...prev,
-      [activityId]: { ...prev[activityId], status: 'checking', githubUrl: url.trim() }
+      [activityId]: { ...prev[activityId], status: isManualReview ? 'pending_review' : 'checking', githubUrl: url.trim() }
     }));
 
     try {
       const result = await api.submitActivity(activityId, url.trim());
       setCheckerBusy(['queued', 'checking'].includes(result.submission?.status));
+      if (result.submission) {
+        setSubmissions((prev) => ({ ...prev, [activityId]: result.submission }));
+      }
       setEditingUrlId(null);
     } catch (err) {
       console.error(err);
@@ -206,7 +213,7 @@ export default function TraineeDashboard() {
   const pendingCount = activities.filter((activity) => {
     const activityId = activity._id?.toString() || activity.toString();
     const status = submissions[activityId]?.status;
-    return !status || status === 'queued' || status === 'checking';
+    return !status || status === 'queued' || status === 'checking' || status === 'pending_review';
   }).length;
 
   if (loading) {
@@ -248,7 +255,7 @@ export default function TraineeDashboard() {
       {error && <div className="alert alert-danger" role="alert">{error}</div>}
       {checkerBusy && (
         <div className="alert alert-warning" role="status">
-          Another activity is being checked. Submitting and resubmitting are temporarily disabled; please wait until the check finishes.
+          Another activity is being checked. Auto-checked submissions are temporarily disabled; manual-review activities can still be submitted.
         </div>
       )}
       {!selectedBatch && !error && (
@@ -330,9 +337,14 @@ export default function TraineeDashboard() {
                   <div className={`text-uppercase fw-bold small mb-2 ${
                     status === 'passed' ? 'text-success' :
                     status === 'failed' ? 'text-danger' :
+                    status === 'pending_review' ? 'text-primary' :
                     status === 'checking' || status === 'queued' ? 'text-warning' : 'text-secondary'
                   }`}>
-                    {status === 'queued' || status === 'checking' ? 'CHECKING' : status.replace('-', ' ')}
+                    {status === 'queued' || status === 'checking'
+                      ? 'CHECKING'
+                      : status === 'pending_review'
+                        ? 'AWAITING TRAINER REVIEW'
+                        : status.replaceAll('_', ' ').replace('-', ' ')}
                   </div>
                   {submission ? (
                     <button className="btn btn-primary btn-sm px-3 w-100" style={{ fontSize: '0.7rem' }} onClick={() => setActiveTestSubmissionId(submission._id)}>
@@ -358,6 +370,9 @@ export default function TraineeDashboard() {
                           <a href={activity.instructions} target="_blank" rel="noreferrer" className="ms-1 text-primary text-decoration-underline">
                             {activity.title}
                           </a>
+                          <span className={`badge ms-2 ${activity.checkingMethod === 'manual' ? 'bg-info-subtle text-primary' : 'bg-light text-secondary border'}`}>
+                            {activity.checkingMethod === 'manual' ? 'Trainer review' : 'Auto-check'}
+                          </span>
                         </div>
                       )}
                     </div>
@@ -376,7 +391,12 @@ export default function TraineeDashboard() {
                              <a href={submission.githubUrl} target="_blank" rel="noreferrer" className="text-primary small text-decoration-none text-truncate" style={{ minWidth: 0 }}>
                               {submission.githubUrl}
                             </a>
-                            <button className="btn btn-link btn-sm p-0 text-secondary" onClick={() => handleEditClick(activity._id, submission.githubUrl)}>
+                            <button
+                              className="btn btn-link btn-sm p-0 text-secondary"
+                              onClick={() => handleEditClick(activity._id, submission.githubUrl)}
+                              disabled={activity.checkingMethod === 'manual' && submission.status === 'pending_review'}
+                              title={submission.status === 'pending_review' ? 'Wait for trainer review before submitting another attempt.' : 'Edit repository URL'}
+                            >
                               <i className="bi bi-pencil-fill"></i>
                             </button>
                           </div>
@@ -395,9 +415,11 @@ export default function TraineeDashboard() {
                             <button
                               className="btn btn-primary px-3"
                               onClick={(e) => handleSubmit(e, activity._id)}
-                              disabled={checkerBusy || submittingId === activity._id || !githubUrls[activity._id]}
+                              disabled={(checkerBusy && activity.checkingMethod !== 'manual') || submittingId === activity._id || !githubUrls[activity._id]}
                             >
-                              {editingUrlId === activity._id ? 'Update' : 'Submit'}
+                              {activity.checkingMethod === 'manual'
+                                ? (submission ? 'Resubmit for review' : 'Submit for review')
+                                : (editingUrlId === activity._id ? 'Update' : 'Submit')}
                             </button>
                           </div>
                         )}
@@ -405,8 +427,12 @@ export default function TraineeDashboard() {
                           <button
                             className="btn btn-outline-secondary btn-sm px-3 py-1 flex-shrink-0"
                             style={{ fontSize: '0.7rem' }}
-                            disabled={checkerBusy || submittingId === activity._id}
+                            disabled={(checkerBusy && activity.checkingMethod !== 'manual') || submittingId === activity._id || (activity.checkingMethod === 'manual' && submission.status === 'pending_review')}
                             onClick={async () => {
+                              if (activity.checkingMethod === 'manual') {
+                                handleEditClick(activity._id, submission.githubUrl);
+                                return;
+                              }
                               setSubmittingId(activity._id);
                               try {
                                 const res = await api.recheckSubmission(submission._id);
@@ -425,11 +451,13 @@ export default function TraineeDashboard() {
                               }
                             }}
                           >
-                            {submittingId === activity._id ? 'Re-checking...' : 'Resubmit'}
+                            {activity.checkingMethod === 'manual'
+                              ? (submission.status === 'pending_review' ? 'Awaiting review' : 'Resubmit for review')
+                              : (submittingId === activity._id ? 'Re-checking...' : 'Resubmit')}
                           </button>
                         )}
                       </div>
-                      {submission && (
+                      {submission && submission.status !== 'pending_review' && (
                         <div className="text-muted" style={{ fontSize: '0.75rem' }}>
                           Graded by: {submission.gradedByName || [submission.gradedBy?.firstName, submission.gradedBy?.lastName].filter(Boolean).join(' ') || (submission.gradeSource === 'manual' ? 'Instructor' : 'CodeGo auto-checker')} @ {new Date(submission.gradedAt || submission.submittedAt).toLocaleString()}
                         </div>

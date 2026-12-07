@@ -165,6 +165,7 @@ export default function TrainerDashboard() {
               session: newSession._id,
               title: source.activity.title || source.title,
               type: source.activity.type || 'activity',
+              checkingMethod: source.activity.checkingMethod || 'auto',
               instructions: source.activity.instructions || '',
               testSuite: source.activity.testSuite || '',
               dueAt: source.activity.dueAt ? new Date(source.activity.dueAt) : undefined,
