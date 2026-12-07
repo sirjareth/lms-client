@@ -307,7 +307,7 @@ body {
 
 .trainee-session-row {
   display: grid;
-  grid-template-columns: minmax(130px, 0.65fr) minmax(220px, 1.4fr) minmax(300px, 2fr) minmax(180px, 1fr);
+  grid-template-columns: minmax(150px, 0.90fr) minmax(220px, 1.4fr) minmax(300px, 2fr) minmax(180px, 1fr);
   grid-template-areas: "status details submission meta";
   align-items: center;
   gap: 12px 18px;
