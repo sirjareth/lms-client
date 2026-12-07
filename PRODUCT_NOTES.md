@@ -15,6 +15,7 @@
 - The admin is responsible for assigning trainees to the correct batch and managing batch enrollment, to avoid accidental cross-batch assignments.
 - Keep completed batches archived and preserve their enrollment history. The admin controls which batch is active and who is enrolled in it.
 - The admin dashboard has an Enrollment page at `/admin`. It lets admins create and edit Java batches, archive completed batches while preserving history, review selected batch rosters, enroll or reactivate existing trainees, and enroll by manually entering an email (including a trainee who has not logged in yet). The email flow creates a trainee account that Google sign-in can link by matching email. Archived batches are excluded, and users with an active enrollment in another batch are excluded from the candidate list.
+- Trainees with no active interaction in CodeGo for 72 hours are automatically unenrolled by changing their enrollment status to `dropped`; history is retained, and an admin can reactivate them. Background polling does not count as activity. Existing enrollments without a recorded activity timestamp receive a one-time three-day grace period after deployment.
 
 ## Implementation status
 

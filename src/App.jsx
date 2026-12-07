@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import DashboardLayout from './components/DashboardLayout';
+import TraineeActivityTracker from './components/TraineeActivityTracker';
 
 // Pages
 import Login from './pages/Login';
@@ -71,6 +72,7 @@ function AppRoutes() {
 function App() {
   return (
     <AuthProvider>
+      <TraineeActivityTracker />
       <AppRoutes />
     </AuthProvider>
   );

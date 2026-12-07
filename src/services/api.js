@@ -52,6 +52,15 @@ export const api = {
     return res.json();
   },
 
+  recordTraineeActivity: async () => {
+    const res = await fetch(`${API_URL}/users/activity`, {
+      method: 'POST',
+      headers: getHeaders(),
+    });
+    if (!res.ok) throw new Error('Could not record activity.');
+    return res.json();
+  },
+
   // Batches
   getBatches: async () => {
     const res = await fetch(`${API_URL}/batches`, {
