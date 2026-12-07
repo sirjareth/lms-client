@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../services/api';
 import { getTodayAtEndOfDay, toLocalDateInputValue, toLocalDateTimeInputValue } from '../utils/localDateTime';
 
@@ -16,6 +16,13 @@ export default function ReuseSessionsModal({ targetBatchId, targetBatchName, tar
   const [copying, setCopying] = useState(false);
   const [error, setError] = useState('');
   const [resultMessage, setResultMessage] = useState('');
+  const errorAlertRef = useRef(null);
+
+  useEffect(() => {
+    if (!error || !errorAlertRef.current) return;
+
+    errorAlertRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [error]);
 
   useEffect(() => {
     let active = true;
@@ -123,6 +130,7 @@ export default function ReuseSessionsModal({ targetBatchId, targetBatchName, tar
   };
 
   const updateDraft = (sessionId, field, value) => {
+    setError('');
     setDrafts((current) => ({
       ...current,
       [sessionId]: { ...current[sessionId], [field]: value },
@@ -130,6 +138,7 @@ export default function ReuseSessionsModal({ targetBatchId, targetBatchName, tar
   };
 
   const updateActivityDraft = (sessionId, field, value) => {
+    setError('');
     setDrafts((current) => ({
       ...current,
       [sessionId]: {
@@ -198,7 +207,7 @@ export default function ReuseSessionsModal({ targetBatchId, targetBatchName, tar
           </div>
 
           <div className="modal-body">
-            {error && <div className="alert alert-danger" role="alert">{error}</div>}
+            {error && <div ref={errorAlertRef} className="alert alert-danger" role="alert">{error}</div>}
             {resultMessage && <div className="alert alert-success" role="status">{resultMessage}</div>}
 
             <label className="form-label fw-semibold" htmlFor="reuse-source-batch">Reuse from batch</label>

@@ -52,6 +52,17 @@ export default function ActivityPerformanceChart({ sessions = [] }) {
         <div className="text-center text-muted py-4">No published activities to summarize yet.</div>
       ) : (
         <div className="row g-4 align-items-center">
+          <div className="col-12">
+            <div className="rounded-2 bg-light border-start border-3 border-primary px-3 py-2 small text-muted">
+              <div>
+                {gradedActivities.length
+                  ? `Average across ${gradedActivities.length} activities with graded submissions`
+                  : 'No graded activity results yet'}
+              </div>
+              <div>{totals.submitted} of {totals.eligible} eligible activity submissions received</div>
+            </div>
+          </div>
+
           <div className="col-lg-4 d-flex flex-column align-items-center text-center">
             <div className="position-relative" style={{ width: '210px', height: '210px' }}>
               <svg viewBox="0 0 180 180" role="img" aria-label={passRate === null ? 'No graded activity results yet' : `Overall activity pass rate: ${passRate}%`} style={{ width: '100%', height: '100%', transform: 'rotate(-90deg)' }}>
@@ -76,14 +87,6 @@ export default function ActivityPerformanceChart({ sessions = [] }) {
                 </div>
                 <div className="small text-muted">Pass rate</div>
               </div>
-            </div>
-            <div className="small text-muted mt-2">
-              {gradedActivities.length
-                ? `Average across ${gradedActivities.length} activities with graded submissions`
-                : 'No graded activity results yet'}
-            </div>
-            <div className="small text-muted">
-              {totals.submitted} of {totals.eligible} eligible activity submissions received
             </div>
           </div>
 
