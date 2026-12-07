@@ -352,7 +352,7 @@ export default function TraineeDashboard() {
                       See results
                     </button>
                   ) : (
-                    <button className="btn btn-outline-secondary btn-sm px-3 w-100 disabled" style={{ fontSize: '0.7rem' }}>
+                    <button className="btn btn-outline-secondary btn-sm px-3 w-100 disabled" style={{ fontSize: '0.7rem', maxWidth: '160px' }}>
                       No result yet
                     </button>
                   )}
