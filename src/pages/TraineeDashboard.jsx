@@ -415,7 +415,7 @@ export default function TraineeDashboard() {
                               disabled={(checkerBusy && activity.checkingMethod !== 'manual') || submittingId === activity._id || !githubUrls[activity._id]}
                             >
                               {activity.checkingMethod === 'manual'
-                                ? (submission ? 'Resubmit for review' : 'Submit for review')
+                                ? (submission ? 'Resubmit' : 'Submit for review')
                                 : (editingUrlId === activity._id ? 'Update' : 'Submit')}
                             </button>
                           </div>
@@ -449,7 +449,7 @@ export default function TraineeDashboard() {
                             }}
                           >
                             {activity.checkingMethod === 'manual'
-                              ? 'Resubmit for review'
+                              ? 'Resubmit'
                               : (submittingId === activity._id ? 'Re-checking...' : 'Resubmit')}
                           </button>
                         )}
