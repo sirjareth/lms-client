@@ -371,9 +371,6 @@ export default function TraineeDashboard() {
                           <a href={activity.instructions} target="_blank" rel="noreferrer" className="ms-1 text-primary text-decoration-underline">
                             {activity.title}
                           </a>
-                          <span className={`badge ms-2 ${activity.checkingMethod === 'manual' ? 'bg-info-subtle text-primary' : 'bg-light text-secondary border'}`}>
-                            {activity.checkingMethod === 'manual' ? 'Manual checking' : 'Auto-check'}
-                          </span>
                         </div>
                       )}
                     </div>
@@ -395,8 +392,7 @@ export default function TraineeDashboard() {
                             <button
                               className="btn btn-link btn-sm p-0 text-secondary"
                               onClick={() => handleEditClick(activity._id, submission.githubUrl)}
-                              disabled={activity.checkingMethod === 'manual' && submission.status === 'pending_review'}
-                              title={submission.status === 'pending_review' ? 'Wait for trainer review before submitting another attempt.' : 'Edit repository URL'}
+                              title="Edit repository URL"
                             >
                               <i className="bi bi-pencil-fill"></i>
                             </button>
@@ -428,7 +424,7 @@ export default function TraineeDashboard() {
                           <button
                             className="btn btn-outline-secondary btn-sm px-3 py-1 flex-shrink-0"
                             style={{ fontSize: '0.7rem' }}
-                            disabled={(checkerBusy && activity.checkingMethod !== 'manual') || submittingId === activity._id || (activity.checkingMethod === 'manual' && submission.status === 'pending_review')}
+                            disabled={(checkerBusy && activity.checkingMethod !== 'manual') || submittingId === activity._id}
                             onClick={async () => {
                               if (activity.checkingMethod === 'manual') {
                                 handleEditClick(activity._id, submission.githubUrl);
@@ -453,7 +449,7 @@ export default function TraineeDashboard() {
                             }}
                           >
                             {activity.checkingMethod === 'manual'
-                              ? (submission.status === 'pending_review' ? 'Awaiting review' : 'Resubmit for review')
+                              ? 'Resubmit for review'
                               : (submittingId === activity._id ? 'Re-checking...' : 'Resubmit')}
                           </button>
                         )}
