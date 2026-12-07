@@ -32,6 +32,7 @@ export default function TrainerDashboard() {
   const [selectedBatchId, setSelectedBatchId] = useState('');
   const [dashboardData, setDashboardData] = useState(null);
   const [sessions, setSessions] = useState([]);
+  const [activeDashboardTab, setActiveDashboardTab] = useState('sessions');
   const [loading, setLoading] = useState(true);
   const [showNewSessionModal, setShowNewSessionModal] = useState(false);
   const [showReuseSessionsModal, setShowReuseSessionsModal] = useState(false);
@@ -293,49 +294,78 @@ export default function TrainerDashboard() {
         </div>
       </div>
 
-      <ActivityPerformanceChart sessions={sessions} />
+      <ul className="nav nav-tabs mb-3" role="tablist" aria-label="Trainer dashboard views">
+        <li className="nav-item" role="presentation">
+          <button
+            type="button"
+            className={`nav-link ${activeDashboardTab === 'sessions' ? 'active' : ''}`}
+            role="tab"
+            aria-selected={activeDashboardTab === 'sessions'}
+            onClick={() => setActiveDashboardTab('sessions')}
+          >
+            Sessions & Activities
+          </button>
+        </li>
+        <li className="nav-item" role="presentation">
+          <button
+            type="button"
+            className={`nav-link ${activeDashboardTab === 'performance' ? 'active' : ''}`}
+            role="tab"
+            aria-selected={activeDashboardTab === 'performance'}
+            onClick={() => setActiveDashboardTab('performance')}
+          >
+            Activity Performance
+          </button>
+        </li>
+      </ul>
 
-      <div className="bg-kodigo-navy text-white p-3 rounded-top d-flex justify-content-between align-items-center mb-0">
-        <h6 className="mb-0 fw-bold">Sessions & Activities</h6>
-      </div>
-
-      <div className="bg-white border rounded-bottom border-top-0 mb-4 overflow-hidden">
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragEnd={handleDragEnd}
-        >
-          <div className="table-light border-bottom d-flex align-items-center p-3 small text-muted text-uppercase fw-bold">
-            <div className="px-2" style={{ flex: '2.5', minWidth: 0 }}>Session / Activity</div>
-            <div style={{ flex: '0.75' }}>Submitted</div>
-            <div style={{ flex: '0.75' }}>Passed</div>
-            <div style={{ flex: '0.75' }}>Failed</div>
-            <div style={{ flex: '1.15' }}>Pass rate</div>
-            <div className="text-end px-2" style={{ flex: '2.4', minWidth: '280px' }}>Actions</div>
+      {activeDashboardTab === 'performance' ? (
+        <ActivityPerformanceChart sessions={sessions} />
+      ) : (
+        <>
+          <div className="bg-kodigo-navy text-white p-3 rounded-top d-flex justify-content-between align-items-center mb-0">
+            <h6 className="mb-0 fw-bold">Sessions & Activities</h6>
           </div>
 
-          {sessions.length === 0 ? (
-            <div className="p-5 text-center text-muted">
-              {batches.length === 0 ? 'No active batches are available.' : 'No sessions for this batch.'}
-            </div>
-          ) : (
-            <SortableContext
-              items={sessions.map((session) => session._id.toString())}
-              strategy={verticalListSortingStrategy}
+          <div className="bg-white border rounded-bottom border-top-0 mb-4 overflow-hidden">
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragEnd={handleDragEnd}
             >
-              {sessions.map((session) => (
-                <SortableSessionRow
-                  key={session._id}
-                  session={session}
-                  onEdit={setEditingSession}
-                  onViewSubmissions={setViewingSubmissions}
-                  onPublish={handlePublishSession}
-                />
-              ))}
-            </SortableContext>
-          )}
-        </DndContext>
-      </div>
+              <div className="table-light border-bottom d-flex align-items-center p-3 small text-muted text-uppercase fw-bold">
+                <div className="px-2" style={{ flex: '2.5', minWidth: 0 }}>Session / Activity</div>
+                <div style={{ flex: '0.75' }}>Submitted</div>
+                <div style={{ flex: '0.75' }}>Passed</div>
+                <div style={{ flex: '0.75' }}>Failed</div>
+                <div style={{ flex: '1.15' }}>Pass rate</div>
+                <div className="text-end px-2" style={{ flex: '2.4', minWidth: '280px' }}>Actions</div>
+              </div>
+
+              {sessions.length === 0 ? (
+                <div className="p-5 text-center text-muted">
+                  {batches.length === 0 ? 'No active batches are available.' : 'No sessions for this batch.'}
+                </div>
+              ) : (
+                <SortableContext
+                  items={sessions.map((session) => session._id.toString())}
+                  strategy={verticalListSortingStrategy}
+                >
+                  {sessions.map((session) => (
+                    <SortableSessionRow
+                      key={session._id}
+                      session={session}
+                      onEdit={setEditingSession}
+                      onViewSubmissions={setViewingSubmissions}
+                      onPublish={handlePublishSession}
+                    />
+                  ))}
+                </SortableContext>
+              )}
+            </DndContext>
+          </div>
+        </>
+      )}
 
       {showNewSessionModal && (
         <NewSessionModal

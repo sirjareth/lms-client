@@ -60,6 +60,7 @@ export default function AdminDashboard() {
     [enrollments, selectedBatchId]
   );
   const activeRoster = batchEnrollments.filter((enrollment) => enrollment.status === 'active');
+  const inactiveRoster = enrollments.filter((enrollment) => enrollment.status === 'dropped');
   const activeEnrollmentByUser = new Map(
     enrollments
       .filter((enrollment) => enrollment.status === 'active')
@@ -162,6 +163,87 @@ export default function AdminDashboard() {
       setSaving(false);
     }
   };
+
+  const handleReactivateEnrollment = async (enrollment) => {
+    const traineeName = getUserName(enrollment.user);
+    setSaving(true);
+    setError('');
+    setNotice('');
+    try {
+      await api.updateEnrollmentStatus(enrollment._id, 'active');
+      setNotice(`${traineeName} was reactivated in this batch.`);
+      await loadData();
+    } catch (err) {
+      setError(err.message || 'Could not reactivate trainee.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const inactiveEnrollmentSection = (
+    <section className="bg-white border rounded-3 shadow-sm overflow-hidden mt-4">
+      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 border-bottom">
+        <div>
+          <h5 className="fw-bold mb-1">Inactive enrollments</h5>
+          <div className="small text-muted">All batches. Auto-unenrollments show the 72-hour inactivity reason; older records may not have a saved reason.</div>
+        </div>
+        <span className="badge text-bg-secondary">{inactiveRoster.length} inactive</span>
+      </div>
+      {!inactiveRoster.length ? (
+        <div className="p-4 text-center text-muted">Walang inactive enrollment sa system.</div>
+      ) : (
+        <div className="table-responsive">
+          <table className="table align-middle mb-0">
+            <thead className="table-light">
+              <tr>
+                <th className="ps-3">Trainee</th>
+                <th>Email</th>
+                <th>Batch</th>
+                <th>Reason</th>
+                <th>Last activity</th>
+                <th>Unenrolled</th>
+                <th className="text-end pe-3">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {inactiveRoster.map((enrollment) => {
+                const archivedBatch = enrollment.batch?.isArchived === true;
+                return (
+                  <tr key={enrollment._id}>
+                    <td className="ps-3 fw-semibold">{getUserName(enrollment.user)}</td>
+                    <td>{enrollment.user?.email || '—'}</td>
+                    <td>{enrollment.batch?.name || 'Batch unavailable'}</td>
+                    <td>
+                      {enrollment.dropReason === 'inactivity' ? (
+                        <span className="badge text-bg-warning">72-hour inactivity</span>
+                      ) : enrollment.dropReason === 'manual' ? (
+                        <span className="badge text-bg-light border text-dark">Manually removed</span>
+                      ) : (
+                        <span className="badge text-bg-secondary">Reason not recorded</span>
+                      )}
+                    </td>
+                    <td>{enrollment.lastActivityAt ? new Date(enrollment.lastActivityAt).toLocaleString() : '—'}</td>
+                    <td>{enrollment.droppedAt ? new Date(enrollment.droppedAt).toLocaleString() : '—'}</td>
+                    <td className="text-end pe-3">
+                      <button
+                        type="button"
+                        className="btn btn-outline-primary btn-sm"
+                        disabled={saving || archivedBatch}
+                        title={archivedBatch ? 'Unarchive the batch before reactivating this trainee.' : 'Reactivate trainee enrollment'}
+                        onClick={() => handleReactivateEnrollment(enrollment)}
+                      >
+                        {archivedBatch ? 'Batch archived' : 'Reactivate'}
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
 
   const handleCreateBatch = async (event) => {
     event.preventDefault();
@@ -469,8 +551,10 @@ export default function AdminDashboard() {
               </div>
             )}
           </section>
+
         </>
       )}
+      {inactiveEnrollmentSection}
     </main>
   );
 }
