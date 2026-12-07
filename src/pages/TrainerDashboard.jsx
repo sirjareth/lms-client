@@ -7,6 +7,7 @@ import NewSessionModal from '../components/NewSessionModal';
 import EditSessionModal from '../components/EditSessionModal';
 import SubmissionsModal from '../components/SubmissionsModal';
 import ReuseSessionsModal from '../components/ReuseSessionsModal';
+import ActivityPerformanceChart from '../components/ActivityPerformanceChart';
 import { SortableSessionRow } from '../components/SortableSessionRow';
 
 import {
@@ -291,6 +292,8 @@ export default function TrainerDashboard() {
           </div>
         </div>
       </div>
+
+      <ActivityPerformanceChart sessions={sessions} />
 
       <div className="bg-kodigo-navy text-white p-3 rounded-top d-flex justify-content-between align-items-center mb-0">
         <h6 className="mb-0 fw-bold">Sessions & Activities</h6>
