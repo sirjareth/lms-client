@@ -348,7 +348,7 @@ export default function TraineeDashboard() {
                         : status.replaceAll('_', ' ').replace('-', ' ')}
                   </div>
                   {submission ? (
-                    <button className="btn btn-primary btn-sm px-3 w-100" style={{ fontSize: '0.7rem' }} onClick={() => setActiveTestSubmissionId(submission._id)}>
+                    <button className="btn btn-primary btn-sm px-3 w-100" style={{ fontSize: '0.7rem', maxWidth: '160px' }} onClick={() => setActiveTestSubmissionId(submission._id)}>
                       See results
                     </button>
                   ) : (
