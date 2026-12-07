@@ -303,6 +303,7 @@ export default function TraineeDashboard() {
           <span className="text-success"><span className="me-1">●</span> PASS</span>
           <span className="text-danger"><span className="me-1">●</span> FAIL</span>
           <span className="text-warning"><span className="me-1">●</span> CHECKING</span>
+          <span className="text-primary"><span className="me-1">●</span> MANUAL CHECKING</span>
           <span className="text-secondary"><span className="me-1">●</span> NOT SUBMITTED</span>
         </div>
         <div className="input-group input-group-sm w-auto" style={{ minWidth: '250px' }}>
@@ -343,7 +344,7 @@ export default function TraineeDashboard() {
                     {status === 'queued' || status === 'checking'
                       ? 'CHECKING'
                       : status === 'pending_review'
-                        ? 'AWAITING TRAINER REVIEW'
+                        ? 'MANUAL CHECKING'
                         : status.replaceAll('_', ' ').replace('-', ' ')}
                   </div>
                   {submission ? (
@@ -371,7 +372,7 @@ export default function TraineeDashboard() {
                             {activity.title}
                           </a>
                           <span className={`badge ms-2 ${activity.checkingMethod === 'manual' ? 'bg-info-subtle text-primary' : 'bg-light text-secondary border'}`}>
-                            {activity.checkingMethod === 'manual' ? 'Trainer review' : 'Auto-check'}
+                            {activity.checkingMethod === 'manual' ? 'Manual checking' : 'Auto-check'}
                           </span>
                         </div>
                       )}
