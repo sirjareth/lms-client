@@ -213,7 +213,11 @@ export default function TraineeDashboard() {
   const pendingCount = activities.filter((activity) => {
     const activityId = activity._id?.toString() || activity.toString();
     const status = submissions[activityId]?.status;
-    return !status || status === 'queued' || status === 'checking' || status === 'pending_review';
+    return !status
+      || status === 'queued'
+      || status === 'checking'
+      || status === 'pending_review'
+      || status === 'failed';
   }).length;
 
   if (loading) {
