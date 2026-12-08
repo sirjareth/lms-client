@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { getLastBatchStorageKey } from '../utils/adminNavigation';
@@ -61,6 +61,21 @@ export default function AdminDashboard() {
   );
   const activeRoster = batchEnrollments.filter((enrollment) => enrollment.status === 'active');
   const inactiveRoster = enrollments.filter((enrollment) => enrollment.status === 'dropped');
+  const inactiveGroups = inactiveRoster.reduce((groups, enrollment) => {
+    const batchId = getId(enrollment.batch) || 'unavailable';
+    if (!groups[batchId]) {
+      groups[batchId] = {
+        batchName: enrollment.batch?.name || 'Batch unavailable',
+        enrollments: [],
+      };
+    }
+    groups[batchId].enrollments.push(enrollment);
+    return groups;
+  }, {});
+  const sortedInactiveRoster = [...inactiveRoster].sort((first, second) => (
+    (first.batch?.name || 'Batch unavailable').localeCompare(second.batch?.name || 'Batch unavailable')
+    || (getId(first.batch) || 'unavailable').localeCompare(getId(second.batch) || 'unavailable')
+  ));
   const activeEnrollmentByUser = new Map(
     enrollments
       .filter((enrollment) => enrollment.status === 'active')
@@ -185,7 +200,7 @@ export default function AdminDashboard() {
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 border-bottom">
         <div>
           <h5 className="fw-bold mb-1">Inactive enrollments</h5>
-          <div className="small text-muted">All batches. Auto-unenrollments show the 72-hour inactivity reason; older records may not have a saved reason.</div>
+          <div className="small text-muted">Inactive trainees are grouped by batch. Auto-unenrollments show the 72-hour inactivity reason.</div>
         </div>
         <span className="badge text-bg-secondary">{inactiveRoster.length} inactive</span>
       </div>
@@ -198,7 +213,6 @@ export default function AdminDashboard() {
               <tr>
                 <th className="ps-3">Trainee</th>
                 <th>Email</th>
-                <th>Batch</th>
                 <th>Reason</th>
                 <th>Last activity</th>
                 <th>Unenrolled</th>
@@ -206,13 +220,25 @@ export default function AdminDashboard() {
               </tr>
             </thead>
             <tbody>
-              {inactiveRoster.map((enrollment) => {
+              {sortedInactiveRoster.map((enrollment, index) => {
                 const archivedBatch = enrollment.batch?.isArchived === true;
+                const batchId = getId(enrollment.batch) || 'unavailable';
+                const batchName = inactiveGroups[batchId].batchName;
+                const previousBatch = sortedInactiveRoster[index - 1];
+                const previousBatchId = getId(previousBatch?.batch) || 'unavailable';
                 return (
-                  <tr key={enrollment._id}>
+                  <Fragment key={enrollment._id}>
+                    {batchId !== previousBatchId && (
+                      <tr className="table-secondary">
+                        <th className="ps-3" colSpan="6">
+                          {batchName}
+                          <span className="badge text-bg-secondary ms-2">{inactiveGroups[batchId].enrollments.length} inactive</span>
+                        </th>
+                      </tr>
+                    )}
+                  <tr>
                     <td className="ps-3 fw-semibold">{getUserName(enrollment.user)}</td>
                     <td>{enrollment.user?.email || '—'}</td>
-                    <td>{enrollment.batch?.name || 'Batch unavailable'}</td>
                     <td>
                       {enrollment.dropReason === 'inactivity' ? (
                         <span className="badge text-bg-warning">72-hour inactivity</span>
@@ -236,6 +262,7 @@ export default function AdminDashboard() {
                       </button>
                     </td>
                   </tr>
+                  </Fragment>
                 );
               })}
             </tbody>
