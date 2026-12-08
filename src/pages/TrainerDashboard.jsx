@@ -184,7 +184,7 @@ export default function TrainerDashboard() {
       const parts = [`${action} ${copiedSessions} session${copiedSessions === 1 ? '' : 's'} and ${copiedActivities} linked activit${copiedActivities === 1 ? 'y' : 'ies'}${publicationStatus === 'draft' ? ' as drafts' : ''}.`];
       if (skipped) parts.push(`Skipped ${skipped} duplicate session code${skipped === 1 ? '' : 's'}.`);
       if (failures.length) parts.push(`Could not copy ${failures.length}: ${failures.join('; ')}`);
-      return { message: parts.join(' ') };
+      return { message: parts.join(' '), hasFailures: failures.length > 0 };
     } finally {
       setReusingSessions(false);
     }

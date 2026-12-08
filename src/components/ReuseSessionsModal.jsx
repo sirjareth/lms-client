@@ -14,9 +14,11 @@ export default function ReuseSessionsModal({ targetBatchId, targetBatchName, tar
   const [loadingBatches, setLoadingBatches] = useState(true);
   const [loadingSessions, setLoadingSessions] = useState(false);
   const [copying, setCopying] = useState(false);
+  const [copyCompleted, setCopyCompleted] = useState(false);
   const [error, setError] = useState('');
   const [resultMessage, setResultMessage] = useState('');
   const errorAlertRef = useRef(null);
+  const copyInProgressRef = useRef(false);
 
   useEffect(() => {
     if (!error || !errorAlertRef.current) return;
@@ -149,6 +151,8 @@ export default function ReuseSessionsModal({ targetBatchId, targetBatchName, tar
   };
 
   const handleCopy = async (publicationStatus = 'draft') => {
+    if (copyInProgressRef.current || copyCompleted) return;
+
     if (!selectedSessions.length) {
       setError('Select at least one session to reuse.');
       return;
@@ -181,15 +185,18 @@ export default function ReuseSessionsModal({ targetBatchId, targetBatchName, tar
       setError(`Please complete the activity details for ${invalidActivity.code}.`);
       return;
     }
+    copyInProgressRef.current = true;
     setCopying(true);
     setError('');
     setResultMessage('');
     try {
       const result = await onCopy(sessionsToCopy, publicationStatus);
       setResultMessage(result.message);
+      setCopyCompleted(!result.hasFailures);
     } catch (err) {
       setError(err.message || 'Could not reuse these sessions.');
     } finally {
+      copyInProgressRef.current = false;
       setCopying(false);
     }
   };
@@ -360,12 +367,12 @@ export default function ReuseSessionsModal({ targetBatchId, targetBatchName, tar
             <button type="button" className="btn btn-secondary btn-sm px-4" onClick={onClose} disabled={copying}>Close</button>
             {step === 'review' ? (
               <>
-                <button type="button" className="btn btn-outline-secondary btn-sm px-4" onClick={() => { setStep('select'); setResultMessage(''); }} disabled={copying}>Back</button>
-                <button type="button" className="btn btn-outline-primary btn-sm px-4" onClick={() => handleCopy('draft')} disabled={copying || selectedSessions.length === 0}>
-                  {copying ? 'Saving...' : 'Save as Draft'}
+                <button type="button" className="btn btn-outline-secondary btn-sm px-4" onClick={() => { setStep('select'); setResultMessage(''); setCopyCompleted(false); }} disabled={copying}>Back</button>
+                <button type="button" className="btn btn-outline-primary btn-sm px-4" onClick={() => handleCopy('draft')} disabled={copying || copyCompleted || selectedSessions.length === 0}>
+                  {copying ? 'Saving...' : copyCompleted ? 'Copied' : 'Save as Draft'}
                 </button>
-                <button type="button" className="btn btn-primary btn-sm px-4" onClick={() => handleCopy('published')} disabled={copying || selectedSessions.length === 0}>
-                  {copying ? 'Copying...' : 'Copy & Publish'}
+                <button type="button" className="btn btn-primary btn-sm px-4" onClick={() => handleCopy('published')} disabled={copying || copyCompleted || selectedSessions.length === 0}>
+                  {copying ? 'Copying...' : copyCompleted ? 'Copied' : 'Copy & Publish'}
                 </button>
               </>
             ) : (
