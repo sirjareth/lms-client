@@ -246,10 +246,18 @@ export default function TestResultModal({ submissionId, onClose }) {
                 )}
 
                 {!isPendingManualReview && !isManuallyGraded && failureInfo && (
-                  <div className={`alert ${failureInfo.kind === 'system' ? 'alert-warning' : 'alert-danger'} mb-4`} role="alert">
+                  <div
+                    className={`alert ${failureInfo.kind === 'system' ? 'alert-warning' : 'alert-danger'} mb-4`}
+                    role="alert"
+                    style={{ maxWidth: '100%', minWidth: 0, overflowWrap: 'anywhere', wordBreak: 'break-word' }}
+                  >
                     <div className="fw-bold mb-1">{failureInfo.title}</div>
-                    <div>{failureInfo.message}</div>
-                    {failureInfo.nextStep && <div className="small mt-2">{failureInfo.nextStep}</div>}
+                    <div style={{ minWidth: 0, overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{failureInfo.message}</div>
+                    {failureInfo.nextStep && (
+                      <div className="small mt-2" style={{ minWidth: 0, overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
+                        {failureInfo.nextStep}
+                      </div>
+                    )}
                   </div>
                 )}
 
