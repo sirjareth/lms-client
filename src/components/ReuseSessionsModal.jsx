@@ -92,6 +92,9 @@ export default function ReuseSessionsModal({ targetBatchId, targetBatchName, tar
     [sessions, selectedIds]
   );
   const allSelected = sessions.length > 0 && selectedIds.length === sessions.length;
+  const canCopySchedule = selectedSessions.length > 0 && selectedSessions.every((session) => (
+    session.status === 'scheduled' && Boolean(drafts[getId(session)]?.publishAt)
+  ));
 
   const handleReviewDetails = () => {
     if (!selectedSessions.length) {
@@ -114,6 +117,9 @@ export default function ReuseSessionsModal({ targetBatchId, targetBatchName, tar
         title: session.title || '',
         order: firstOrder + index,
         discussedAt: today,
+        publishAt: session.status === 'scheduled' && session.publishAt
+          ? toLocalDateTimeInputValue(new Date(session.publishAt))
+          : '',
         activity: session.activity ? {
           title: session.activity.title || session.title || '',
           type: session.activity.type || 'activity',
@@ -179,11 +185,20 @@ export default function ReuseSessionsModal({ targetBatchId, targetBatchName, tar
     const invalidActivity = sessionsToCopy.find((session) => session.activity && (
       !session.activity.title.trim()
       || ((session.activity.checkingMethod || 'auto') === 'auto' && !session.activity.testSuite.trim())
-      || !session.activity.instructions.trim()
     ));
     if (invalidActivity) {
       setError(`Please complete the activity details for ${invalidActivity.code}.`);
       return;
+    }
+    if (publicationStatus === 'scheduled') {
+      const invalidSchedule = sessionsToCopy.find((session) => (
+        !session.publishAt
+        || (session.activity?.dueAt && new Date(session.publishAt) >= new Date(session.activity.dueAt))
+      ));
+      if (invalidSchedule) {
+        setError(`Choose an auto-publish time earlier than the due date for ${invalidSchedule.code}.`);
+        return;
+      }
     }
     copyInProgressRef.current = true;
     setCopying(true);
@@ -310,6 +325,13 @@ export default function ReuseSessionsModal({ targetBatchId, targetBatchName, tar
                           <label className="form-label small fw-semibold">Discussed Date</label>
                           <input type="date" className="form-control form-control-sm" value={draft.discussedAt} onChange={(event) => updateDraft(id, 'discussedAt', event.target.value)} />
                         </div>
+                        {session.status === 'scheduled' && (
+                          <div className="col-md-6">
+                            <label className="form-label small fw-semibold">Auto-publish date &amp; time</label>
+                            <input type="datetime-local" className="form-control form-control-sm" value={draft.publishAt} onChange={(event) => updateDraft(id, 'publishAt', event.target.value)} />
+                            <div className="form-text">The source schedule is copied. You can adjust it here.</div>
+                          </div>
+                        )}
                       </div>
 
                       {draft.activity && (
@@ -342,8 +364,9 @@ export default function ReuseSessionsModal({ targetBatchId, targetBatchName, tar
                               <div className="form-text">Only used for Auto-check.</div>
                             </div>
                             <div className="col-12">
-                              <label className="form-label small fw-semibold">Instructions URL *</label>
+                              <label className="form-label small fw-semibold">Instructions URL (optional)</label>
                               <input type="url" className="form-control form-control-sm" value={draft.activity.instructions} onChange={(event) => updateActivityDraft(id, 'instructions', event.target.value)} />
+                              <div className="form-text">You can add or update the instructions link later.</div>
                             </div>
                             <div className="col-md-6">
                               <label className="form-label small fw-semibold">Due Date & Time</label>
@@ -359,7 +382,7 @@ export default function ReuseSessionsModal({ targetBatchId, targetBatchName, tar
             )}
 
             <div className="form-text mt-3">
-              New Discussed Dates default to today and activity Due Dates default to 11:59 PM today. You can change these values above.
+              New Discussed Dates default to today, activity Due Dates to 11:59 PM today, and auto-publish times to 12:01 AM. You can change these values above.
             </div>
           </div>
 
@@ -374,6 +397,11 @@ export default function ReuseSessionsModal({ targetBatchId, targetBatchName, tar
                 <button type="button" className="btn btn-primary btn-sm px-4" onClick={() => handleCopy('published')} disabled={copying || copyCompleted || selectedSessions.length === 0}>
                   {copying ? 'Copying...' : copyCompleted ? 'Copied' : 'Copy & Publish'}
                 </button>
+                {canCopySchedule && (
+                  <button type="button" className="btn btn-outline-primary btn-sm px-4" onClick={() => handleCopy('scheduled')} disabled={copying || copyCompleted}>
+                    {copying ? 'Scheduling...' : 'Copy with Auto-publish'}
+                  </button>
+                )}
               </>
             ) : (
               <button type="button" className="btn btn-primary btn-sm px-4" onClick={handleReviewDetails} disabled={copying || loadingSessions || selectedSessions.length === 0}>

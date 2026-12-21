@@ -14,6 +14,12 @@ export function getTodayAtEndOfDay() {
   return date;
 }
 
+export function getTodayAtAutoPublishTime() {
+  const date = new Date();
+  date.setHours(0, 1, 0, 0);
+  return date;
+}
+
 export function parseLocalDateInputValue(value) {
   if (!value) return undefined;
   const [year, month, day] = value.split('-').map(Number);

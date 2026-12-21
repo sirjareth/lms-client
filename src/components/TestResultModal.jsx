@@ -84,6 +84,15 @@ function getFailureInfo(result) {
     };
   }
 
+  if (/package\s+org\.mindrot\.jbcrypt\s+does not exist|cannot find symbol[\s\S]{0,240}\bBCrypt\b/i.test(diagnostic)) {
+    return {
+      kind: 'system',
+      title: 'Checker dependency is missing',
+      message: 'The Maven build could not find jbcrypt, which the submitted project uses for password hashing.',
+      nextStep: 'The checker configuration needs the jbcrypt dependency before this activity can be checked.',
+    };
+  }
+
   if (/package .* does not exist|wrong package|package declaration/i.test(diagnostic)) {
     return {
       kind: 'student',

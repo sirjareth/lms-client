@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { api } from '../services/api';
+import { getTodayAtAutoPublishTime, toLocalDateTimeInputValue } from '../utils/localDateTime';
 
 const toDateTimeLocalValue = (value) => {
   if (!value) return '';
@@ -16,7 +17,10 @@ export default function EditSessionModal({ session, onClose, onSuccess }) {
     session.discussedAt ? new Date(session.discussedAt).toISOString().split('T')[0] : ''
   );
   const [publicationStatus, setPublicationStatus] = useState(session.status || 'published');
-  const [publishAt, setPublishAt] = useState(toDateTimeLocalValue(session.publishAt));
+  const [publishAt, setPublishAt] = useState(() => (
+    toDateTimeLocalValue(session.publishAt)
+    || (session.status === 'scheduled' ? toLocalDateTimeInputValue(getTodayAtAutoPublishTime()) : '')
+  ));
 
   // Activity fields
   const [hasActivity, setHasActivity] = useState(!!session.activity);
@@ -217,7 +221,13 @@ export default function EditSessionModal({ session, onClose, onSuccess }) {
                 </div>
                 <div className="col-md-6">
                   <label className="form-label small fw-bold">Publication</label>
-                  <select className="form-select" value={publicationStatus} onChange={(e) => setPublicationStatus(e.target.value)}>
+                  <select className="form-select" value={publicationStatus} onChange={(e) => {
+                    const nextStatus = e.target.value;
+                    if (nextStatus === 'scheduled' && !publishAt) {
+                      setPublishAt(toLocalDateTimeInputValue(getTodayAtAutoPublishTime()));
+                    }
+                    setPublicationStatus(nextStatus);
+                  }}>
                     <option value="draft">Draft</option>
                     <option value="scheduled">Scheduled</option>
                     <option value="published">Published</option>
@@ -225,7 +235,7 @@ export default function EditSessionModal({ session, onClose, onSuccess }) {
                 </div>
                 {publicationStatus === 'scheduled' && (
                   <div className="col-md-6">
-                    <label className="form-label small fw-bold">Auto-publish date &amp; time *</label>
+                    <label className="form-label small fw-bold">Auto-publish date &amp; time * (defaults to 12:01 AM)</label>
                     <input type="datetime-local" className="form-control" value={publishAt} onChange={(e) => setPublishAt(e.target.value)} required />
                   </div>
                 )}
@@ -292,15 +302,15 @@ export default function EditSessionModal({ session, onClose, onSuccess }) {
                     <div className="form-text">Only used for Auto-check.</div>
                   </div>
                   <div className="col-md-12">
-                    <label className="form-label small fw-bold">Instructions URL *</label>
+                    <label className="form-label small fw-bold">Instructions URL (optional)</label>
                     <input
                       type="url"
                       className="form-control"
                       placeholder="Paste GitHub Markdown URL here"
                       value={instructions}
                       onChange={(e) => setInstructions(e.target.value)}
-                      required
                     />
+                    <div className="form-text">You can add or update the instructions link later.</div>
                   </div>
                   {session.activity?._id && (
                     <div className="col-12 mt-2">

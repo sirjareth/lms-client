@@ -149,6 +149,7 @@ export default function TrainerDashboard() {
             order: Number(source.order) || nextOrder,
             discussedAt: parseLocalDateInputValue(source.discussedAt || toLocalDateInputValue()),
             status: publicationStatus,
+            publishAt: publicationStatus === 'scheduled' ? new Date(source.publishAt) : undefined,
           });
           newSession = sessionResponse.session || sessionResponse;
           if (!newSession?._id) throw new Error('The new session was not returned by the server.');
@@ -180,7 +181,7 @@ export default function TrainerDashboard() {
       }
 
       await fetchBatchDetails(selectedBatchId);
-      const action = publicationStatus === 'draft' ? 'Saved' : 'Copied and published';
+      const action = publicationStatus === 'draft' ? 'Saved' : publicationStatus === 'scheduled' ? 'Copied with auto-publish' : 'Copied and published';
       const parts = [`${action} ${copiedSessions} session${copiedSessions === 1 ? '' : 's'} and ${copiedActivities} linked activit${copiedActivities === 1 ? 'y' : 'ies'}${publicationStatus === 'draft' ? ' as drafts' : ''}.`];
       if (skipped) parts.push(`Skipped ${skipped} duplicate session code${skipped === 1 ? '' : 's'}.`);
       if (failures.length) parts.push(`Could not copy ${failures.length}: ${failures.join('; ')}`);

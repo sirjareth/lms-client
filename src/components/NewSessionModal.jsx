@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api } from '../services/api';
-import { getTodayAtEndOfDay, parseLocalDateInputValue, toLocalDateInputValue, toLocalDateTimeInputValue } from '../utils/localDateTime';
+import { getTodayAtAutoPublishTime, getTodayAtEndOfDay, parseLocalDateInputValue, toLocalDateInputValue, toLocalDateTimeInputValue } from '../utils/localDateTime';
 
 export default function NewSessionModal({ batchId, onClose, onSuccess }) {
   const [code, setCode] = useState('');
@@ -138,7 +138,13 @@ export default function NewSessionModal({ batchId, onClose, onSuccess }) {
                 </div>
                 <div className="col-md-6">
                   <label className="form-label small fw-bold">Publication</label>
-                  <select className="form-select" value={publicationStatus} onChange={(e) => setPublicationStatus(e.target.value)}>
+                  <select className="form-select" value={publicationStatus} onChange={(e) => {
+                    const nextStatus = e.target.value;
+                    if (nextStatus === 'scheduled' && !publishAt) {
+                      setPublishAt(toLocalDateTimeInputValue(getTodayAtAutoPublishTime()));
+                    }
+                    setPublicationStatus(nextStatus);
+                  }}>
                     <option value="draft">Save as draft</option>
                     <option value="scheduled">Schedule publication</option>
                     <option value="published">Publish now</option>
@@ -146,7 +152,7 @@ export default function NewSessionModal({ batchId, onClose, onSuccess }) {
                 </div>
                 {publicationStatus === 'scheduled' && (
                   <div className="col-md-6">
-                    <label className="form-label small fw-bold">Auto-publish date &amp; time *</label>
+                    <label className="form-label small fw-bold">Auto-publish date &amp; time * (defaults to 12:01 AM)</label>
                     <input type="datetime-local" className="form-control" value={publishAt} onChange={(e) => setPublishAt(e.target.value)} required />
                     <div className="form-text">The session will become visible to trainees at this time.</div>
                   </div>
@@ -213,15 +219,15 @@ export default function NewSessionModal({ batchId, onClose, onSuccess }) {
                     <div className="form-text">Only used for Auto-check.</div>
                   </div>
                   <div className="col-md-12">
-                    <label className="form-label small fw-bold">Instructions URL *</label>
+                    <label className="form-label small fw-bold">Instructions URL (optional)</label>
                     <input
                       type="url"
                       className="form-control"
                       placeholder="Paste GitHub Markdown URL here"
                       value={instructions}
                       onChange={(e) => setInstructions(e.target.value)}
-                      required
                     />
+                    <div className="form-text">You can add or update the instructions link later.</div>
                   </div>
                   <div className="col-md-6">
                     <label className="form-label small fw-bold">Due Date & Time</label>

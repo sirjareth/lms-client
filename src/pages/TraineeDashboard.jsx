@@ -372,9 +372,11 @@ export default function TraineeDashboard() {
                       {activity && activity.title && (
                         <div className="text-secondary small fw-semibold">
                           Activity:
-                          <a href={activity.instructions} target="_blank" rel="noreferrer" className="ms-1 text-primary text-decoration-underline">
-                            {activity.title}
-                          </a>
+                          {activity.instructions ? (
+                            <a href={activity.instructions} target="_blank" rel="noreferrer" className="ms-1 text-primary text-decoration-underline">
+                              {activity.title}
+                            </a>
+                          ) : <span className="ms-1">{activity.title}</span>}
                         </div>
                       )}
                     </div>
